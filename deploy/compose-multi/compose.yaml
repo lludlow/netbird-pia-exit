@@ -1,0 +1,90 @@
+# Several PIA exit nodes on one host, sharing one set of PIA credentials.
+# Each region is a pia-wg + netbird pair; add or remove pairs as you like.
+#
+#   secrets/pia_username, secrets/pia_password   PIA login (chmod 600)
+#   secrets/nb_<exit>                            one NetBird setup key per exit
+#                                                (scripts/netbird-exit.sh <exit> ...)
+#
+# Set NB_MANAGEMENT_URL below, then: docker compose up -d
+
+x-pia: &pia
+  image: ghcr.io/lludlow/pia-wg:0.1
+  restart: unless-stopped
+  cap_add: [NET_ADMIN]
+  sysctls:
+    net.ipv4.ip_forward: "1"
+    net.ipv4.conf.all.rp_filter: "2"
+    net.ipv4.conf.default.rp_filter: "2"
+  secrets: [pia_username, pia_password]
+
+x-pia-env: &pia-env
+  PIA_USERNAME_FILE: /run/secrets/pia_username
+  PIA_PASSWORD_FILE: /run/secrets/pia_password
+
+x-netbird: &netbird
+  image: netbirdio/netbird:0.85.0
+  restart: unless-stopped
+  cap_add: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
+
+x-netbird-env: &netbird-env
+  NB_MANAGEMENT_URL: https://netbird.example.com:443
+  NB_SETUP_KEY_FILE: /run/secrets/nb_setup_key
+
+services:
+  pia-us-east:
+    <<: *pia
+    environment: { <<: *pia-env, PIA_REGION: us-newjersey }
+  nb-us-east:
+    <<: *netbird
+    network_mode: service:pia-us-east
+    depends_on: { pia-us-east: { condition: service_healthy } }
+    environment: { <<: *netbird-env, NB_HOSTNAME: pia-us-east }
+    secrets: [{ source: nb_us_east, target: nb_setup_key }]
+    volumes: [nb-us-east:/var/lib/netbird]
+
+  pia-us-streaming:
+    <<: *pia
+    environment: { <<: *pia-env, PIA_REGION: us-streaming }
+  nb-us-streaming:
+    <<: *netbird
+    network_mode: service:pia-us-streaming
+    depends_on: { pia-us-streaming: { condition: service_healthy } }
+    environment: { <<: *netbird-env, NB_HOSTNAME: pia-us-streaming }
+    secrets: [{ source: nb_us_streaming, target: nb_setup_key }]
+    volumes: [nb-us-streaming:/var/lib/netbird]
+
+  pia-ca-ontario:
+    <<: *pia
+    environment: { <<: *pia-env, PIA_REGION: ca_ontario-so }
+  nb-ca-ontario:
+    <<: *netbird
+    network_mode: service:pia-ca-ontario
+    depends_on: { pia-ca-ontario: { condition: service_healthy } }
+    environment: { <<: *netbird-env, NB_HOSTNAME: pia-ca-ontario }
+    secrets: [{ source: nb_ca_ontario, target: nb_setup_key }]
+    volumes: [nb-ca-ontario:/var/lib/netbird]
+
+  pia-uk:
+    <<: *pia
+    environment: { <<: *pia-env, PIA_REGION: uk_2 }
+  nb-uk:
+    <<: *netbird
+    network_mode: service:pia-uk
+    depends_on: { pia-uk: { condition: service_healthy } }
+    environment: { <<: *netbird-env, NB_HOSTNAME: pia-uk }
+    secrets: [{ source: nb_uk, target: nb_setup_key }]
+    volumes: [nb-uk:/var/lib/netbird]
+
+secrets:
+  pia_username: { file: ./secrets/pia_username }
+  pia_password: { file: ./secrets/pia_password }
+  nb_us_east: { file: ./secrets/nb_pia-us-east }
+  nb_us_streaming: { file: ./secrets/nb_pia-us-streaming }
+  nb_ca_ontario: { file: ./secrets/nb_pia-ca-ontario }
+  nb_uk: { file: ./secrets/nb_pia-uk }
+
+volumes:
+  nb-us-east:
+  nb-us-streaming:
+  nb-ca-ontario:
+  nb-uk:

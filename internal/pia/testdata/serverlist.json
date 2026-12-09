@@ -1,0 +1,159 @@
+{
+  "groups": {},
+  "regions": [
+    {
+      "id": "us_michigan-pf",
+      "name": "US Michigan",
+      "country": "US",
+      "auto_region": true,
+      "dns": "us-michigan.pvt.site",
+      "port_forward": false,
+      "geo": true,
+      "offline": false,
+      "servers": {
+        "ovpnudp": [
+          {
+            "ip": "151.240.91.46",
+            "cn": "Server-12338-2a",
+            "van": true
+          },
+          {
+            "ip": "151.240.91.15",
+            "cn": "Server-12339-2a",
+            "van": true
+          }
+        ],
+        "meta": [
+          {
+            "ip": "151.240.91.145",
+            "cn": "Server-12338-2a"
+          },
+          {
+            "ip": "151.240.91.56",
+            "cn": "Server-12339-2a"
+          }
+        ],
+        "ikev2": [
+          {
+            "ip": "151.240.91.76",
+            "cn": "Server-12338-2a"
+          },
+          {
+            "ip": "151.240.91.7",
+            "cn": "Server-12339-2a"
+          }
+        ],
+        "wg": [
+          {
+            "ip": "151.240.91.76",
+            "cn": "Server-12338-2a"
+          },
+          {
+            "ip": "151.240.91.7",
+            "cn": "Server-12339-2a"
+          }
+        ],
+        "ovpntcp": [
+          {
+            "ip": "151.240.91.75",
+            "cn": "Server-12338-2a",
+            "van": true
+          },
+          {
+            "ip": "151.240.91.118",
+            "cn": "Server-12339-2a",
+            "van": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "uk_2",
+      "name": "UK Streaming Optimized",
+      "country": "GB",
+      "auto_region": true,
+      "dns": "uk-so.pvt.site",
+      "port_forward": true,
+      "geo": false,
+      "offline": false,
+      "servers": {
+        "ikev2": [
+          {
+            "ip": "85.203.46.102",
+            "cn": "Server-10867-12a"
+          },
+          {
+            "ip": "85.203.46.130",
+            "cn": "Server-10876-5a"
+          },
+          {
+            "ip": "85.203.46.87",
+            "cn": "Server-10872-5a"
+          }
+        ],
+        "ovpntcp": [
+          {
+            "ip": "85.203.46.53",
+            "cn": "Server-10867-12a",
+            "van": true
+          },
+          {
+            "ip": "85.203.46.130",
+            "cn": "Server-10876-5a",
+            "van": true
+          },
+          {
+            "ip": "85.203.46.87",
+            "cn": "Server-10872-5a",
+            "van": true
+          }
+        ],
+        "ovpnudp": [
+          {
+            "ip": "85.203.46.138",
+            "cn": "Server-10867-12a",
+            "van": true
+          },
+          {
+            "ip": "85.203.46.149",
+            "cn": "Server-10876-5a",
+            "van": true
+          },
+          {
+            "ip": "85.203.46.15",
+            "cn": "Server-10872-5a",
+            "van": true
+          }
+        ],
+        "wg": [
+          {
+            "ip": "85.203.46.102",
+            "cn": "Server-10867-12a"
+          },
+          {
+            "ip": "85.203.46.130",
+            "cn": "Server-10876-5a"
+          },
+          {
+            "ip": "85.203.46.87",
+            "cn": "Server-10872-5a"
+          }
+        ],
+        "meta": [
+          {
+            "ip": "85.203.46.239",
+            "cn": "Server-10867-12a"
+          },
+          {
+            "ip": "85.203.46.179",
+            "cn": "Server-10876-5a"
+          },
+          {
+            "ip": "85.203.46.115",
+            "cn": "Server-10872-5a"
+          }
+        ]
+      }
+    }
+  ]
+}

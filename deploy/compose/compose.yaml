@@ -1,0 +1,54 @@
+# One PIA exit node for NetBird. Copy this directory once per region.
+#
+#   1. Put your PIA username and password in ./secrets/pia_username and
+#      ./secrets/pia_password (chmod 600).
+#   2. Put a NetBird setup key in ./secrets/nb_setup_key (see the README for
+#      the group and exit route it needs).
+#   3. Set PIA_REGION, NB_MANAGEMENT_URL and NB_HOSTNAME below.
+#   4. docker compose up -d
+#
+# The host needs the WireGuard kernel module (Linux 5.6+).
+
+services:
+  pia-wg:
+    image: ghcr.io/lludlow/pia-wg:0.1
+    restart: unless-stopped
+    cap_add: [NET_ADMIN]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv4.conf.all.rp_filter: "2"
+      net.ipv4.conf.default.rp_filter: "2"
+    environment:
+      PIA_REGION: us_michigan-pf # pia-wg regions
+      PIA_USERNAME_FILE: /run/secrets/pia_username
+      PIA_PASSWORD_FILE: /run/secrets/pia_password
+    secrets: [pia_username, pia_password]
+
+  netbird:
+    image: netbirdio/netbird:0.85.0
+    restart: unless-stopped
+    # Share pia-wg's network: NetBird's wt0 lives next to the tunnel, and the
+    # kill switch is in place before NetBird starts.
+    network_mode: service:pia-wg
+    depends_on:
+      pia-wg:
+        condition: service_healthy
+    cap_add: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
+    environment:
+      NB_MANAGEMENT_URL: https://netbird.example.com:443
+      NB_HOSTNAME: pia-us-michigan
+      NB_SETUP_KEY_FILE: /run/secrets/nb_setup_key
+    secrets: [nb_setup_key]
+    volumes:
+      - netbird:/var/lib/netbird
+
+secrets:
+  pia_username:
+    file: ./secrets/pia_username
+  pia_password:
+    file: ./secrets/pia_password
+  nb_setup_key:
+    file: ./secrets/nb_setup_key
+
+volumes:
+  netbird:

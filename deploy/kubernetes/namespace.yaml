@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pia-exit
+  labels:
+    # pia-wg needs a privileged container to manage WireGuard, routing and
+    # nftables inside the pod's network namespace.
+    pod-security.kubernetes.io/enforce: privileged

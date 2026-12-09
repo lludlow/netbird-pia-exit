@@ -1,0 +1,191 @@
+// Command pia-wg keeps a Private Internet Access WireGuard tunnel up and
+// routes traffic arriving from a NetBird interface through it, fail closed.
+//
+//	pia-wg              run the tunnel (default)
+//	pia-wg regions      list PIA regions that offer WireGuard
+//	pia-wg healthcheck  exit 0 when the tunnel is ready (for Docker HEALTHCHECK)
+//	pia-wg version      print the version
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"sort"
+	"strings"
+	"syscall"
+	"text/tabwriter"
+	"time"
+
+	"github.com/lludlow/netbird-pia-exit/internal/config"
+	"github.com/lludlow/netbird-pia-exit/internal/health"
+	"github.com/lludlow/netbird-pia-exit/internal/pia"
+	"github.com/lludlow/netbird-pia-exit/internal/supervisor"
+	"github.com/lludlow/netbird-pia-exit/internal/tunnel"
+)
+
+// version is set at build time with -ldflags "-X main.version=...".
+var version = "dev"
+
+func main() {
+	cmd := "run"
+	args := os.Args[1:]
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		cmd, args = args[0], args[1:]
+	}
+	var err error
+	switch cmd {
+	case "run":
+		err = run()
+	case "regions":
+		err = regions(args)
+	case "healthcheck":
+		err = healthcheck()
+	case "version":
+		fmt.Println(version)
+	default:
+		err = fmt.Errorf("unknown command %q (want run, regions, healthcheck or version)", cmd)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "pia-wg:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := config.Load()
+	if err != nil {
+		return err
+	}
+	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level(cfg.LogLevel)}))
+	log.Info("starting", "version", version, "region", cfg.Region, "interface", cfg.Interface, "forward", cfg.ForwardInterfaces)
+
+	api, err := pia.NewClient(cfg.ServerListURL, cfg.TokenURL)
+	if err != nil {
+		return err
+	}
+	tun, err := tunnel.New()
+	if err != nil {
+		return err
+	}
+	defer tun.Close()
+
+	state := health.NewState(cfg.HandshakeTimeout, 4*cfg.CheckInterval+time.Minute)
+	srv := &http.Server{Addr: cfg.HealthAddr, Handler: state.Handler(), ReadHeaderTimeout: 5 * time.Second}
+	go func() {
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("health server", "err", err)
+		}
+	}()
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	err = supervisor.New(cfg, api, tun, state, log).Run(ctx)
+
+	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = srv.Shutdown(shutdown)
+	// The kill switch table stays in place on purpose: forwarded traffic is
+	// dropped until pia-wg is running again.
+	if derr := tun.Down(cfg.Interface); derr != nil {
+		log.Warn("remove peer on shutdown", "err", derr)
+	}
+	log.Info("stopped")
+	return err
+}
+
+func regions(args []string) error {
+	fs := flag.NewFlagSet("regions", flag.ContinueOnError)
+	asJSON := fs.Bool("json", false, "print JSON")
+	filter := fs.String("filter", "", "only regions whose id or name contains this text")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	url := os.Getenv("PIA_SERVERLIST_URL")
+	if url == "" {
+		url = config.DefaultServerListURL
+	}
+	api, err := pia.NewClient(url, "")
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	list, err := api.ServerList(ctx)
+	if err != nil {
+		return err
+	}
+	type row struct {
+		ID          string `json:"id"`
+		Name        string `json:"name"`
+		Country     string `json:"country"`
+		PortForward bool   `json:"port_forward"`
+		Servers     int    `json:"wireguard_servers"`
+	}
+	var rows []row
+	f := strings.ToLower(*filter)
+	for _, r := range list.Regions {
+		if r.Offline || len(r.Servers.WG) == 0 {
+			continue
+		}
+		if f != "" && !strings.Contains(strings.ToLower(r.ID+" "+r.Name), f) {
+			continue
+		}
+		rows = append(rows, row{r.ID, r.Name, r.Country, r.PortForward, len(r.Servers.WG)})
+	}
+	sort.Slice(rows, func(i, j int) bool { return rows[i].Name < rows[j].Name })
+	if *asJSON {
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		return enc.Encode(rows)
+	}
+	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(w, "ID\tNAME\tCOUNTRY\tWG SERVERS")
+	for _, r := range rows {
+		fmt.Fprintf(w, "%s\t%s\t%s\t%d\n", r.ID, r.Name, r.Country, r.Servers)
+	}
+	return w.Flush()
+}
+
+func healthcheck() error {
+	addr := os.Getenv("HEALTH_ADDR")
+	if addr == "" {
+		addr = ":9586"
+	}
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return err
+	}
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	c := &http.Client{Timeout: 3 * time.Second}
+	res, err := c.Get("http://" + net.JoinHostPort(host, port) + "/readyz")
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return fmt.Errorf("not ready: HTTP %d", res.StatusCode)
+	}
+	return nil
+}
+
+func level(s string) slog.Level {
+	switch s {
+	case "debug":
+		return slog.LevelDebug
+	case "warn":
+		return slog.LevelWarn
+	case "error":
+		return slog.LevelError
+	}
+	return slog.LevelInfo
+}

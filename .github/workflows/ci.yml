@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+      - name: vet
+        run: go vet ./...
+      - name: test
+        run: go test -race -count=1 ./...
+      - name: nftables ruleset is valid
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nftables
+          go test -c -o firewall.test ./internal/firewall
+          sudo ./firewall.test -test.run TestRulesetParses -test.v
+      - name: cross-compile
+        run: |
+          GOOS=linux GOARCH=amd64 go build -o /dev/null ./cmd/pia-wg
+          GOOS=linux GOARCH=arm64 go build -o /dev/null ./cmd/pia-wg
+          GOOS=linux GOARCH=arm GOARM=7 go build -o /dev/null ./cmd/pia-wg
