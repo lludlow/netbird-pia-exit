@@ -1,13 +1,14 @@
-# One PIA exit node for NetBird. Copy this directory once per region.
+# One PIA exit node for NetBird. Use one copy of this directory for each region.
 #
-#   1. Put your PIA username and password in ./secrets/pia_username and
-#      ./secrets/pia_password (chmod 600).
-#   2. Put a NetBird setup key in ./secrets/nb_setup_key (see the README for
-#      the group and exit route it needs).
-#   3. Set PIA_REGION, NB_MANAGEMENT_URL and NB_HOSTNAME below.
-#   4. docker compose up -d
+#   1. Put your PIA username in ./secrets/pia_username.
+#   2. Put your PIA password in ./secrets/pia_password.
+#   3. Put the NetBird setup key in ./secrets/nb_setup_key.
+#      To make the key, use scripts/netbird-exit.sh.
+#   4. Set PIA_REGION, NB_MANAGEMENT_URL, and NB_HOSTNAME below.
+#   5. Run: docker compose up -d
 #
-# The host needs the WireGuard kernel module (Linux 5.6+).
+# The host kernel must have WireGuard (Linux 5.6 or later).
+# Documentation: https://github.com/lludlow/netbird-pia-exit
 
 services:
   pia-wg:
@@ -19,7 +20,7 @@ services:
       net.ipv4.conf.all.rp_filter: "2"
       net.ipv4.conf.default.rp_filter: "2"
     environment:
-      PIA_REGION: us_michigan-pf # pia-wg regions
+      PIA_REGION: us-newjersey # to show all regions: pia-wg regions
       PIA_USERNAME_FILE: /run/secrets/pia_username
       PIA_PASSWORD_FILE: /run/secrets/pia_password
     secrets: [pia_username, pia_password]
@@ -27,8 +28,8 @@ services:
   netbird:
     image: netbirdio/netbird:0.85.0
     restart: unless-stopped
-    # Share pia-wg's network: NetBird's wt0 lives next to the tunnel, and the
-    # kill switch is in place before NetBird starts.
+    # NetBird uses the network namespace of pia-wg. Thus wt0 and pia0 are
+    # in the same namespace. NetBird starts after the kill switch is in place.
     network_mode: service:pia-wg
     depends_on:
       pia-wg:
@@ -36,7 +37,7 @@ services:
     cap_add: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
     environment:
       NB_MANAGEMENT_URL: https://netbird.example.com:443
-      NB_HOSTNAME: pia-us-michigan
+      NB_HOSTNAME: pia-us-east
       NB_SETUP_KEY_FILE: /run/secrets/nb_setup_key
     secrets: [nb_setup_key]
     volumes:

@@ -1,28 +1,30 @@
 #!/usr/bin/env bash
-# Create the NetBird side of one PIA exit node:
-#   - a peer group for the exit's routing peer (e.g. pia-us-michigan)
-#   - a reusable, ephemeral setup key that puts new peers in that group
-#   - a 0.0.0.0/0 exit route served by that group, offered to your devices
+# Make the NetBird objects for one PIA exit node:
+#   - A peer group for the routing peer of the exit node.
+#   - A route for 0.0.0.0/0. The peer group is the routing peer.
+#     The distribution group is the group of your devices.
+#   - A reusable, ephemeral setup key. It adds new peers to the peer group.
 #
-# The route targets the group, not a peer, so a restarted pod that registers
-# as a new peer picks the route up automatically. Ephemeral peers that stay
-# offline are removed by NetBird after about 10 minutes.
+# The route uses the peer group, not one peer. Thus a container that
+# registers again as a new peer gets the route automatically.
+# Auto Apply is off. You select the exit node in the NetBird app.
 #
 # Usage:
-#   NB_API_URL=https://netbird.example.com NB_TOKEN=... \
+#   NB_API_URL=https://netbird.example.com NB_TOKEN=nbp_xxxxxxxx \
 #     scripts/netbird-exit.sh <name> <distribution-group> ["Description"]
 #
-#   <name>                 short exit name, e.g. pia-us-michigan
-#   <distribution-group>   existing group whose peers may use the exit
+#   <name>                 The name of the exit node, for example pia-us-east.
+#   <distribution-group>   An existing group. Its devices can use the exit node.
 #
-# Prints the setup key on stdout (only shown once by NetBird).
-# Auto Apply is off: devices see the exit as a choice in the NetBird app.
+# The script writes the setup key to standard output.
+# NetBird shows the key one time only.
+# Documentation: https://github.com/lludlow/netbird-pia-exit/blob/main/docs/deployment.md
 set -euo pipefail
 
-name=${1:?exit name, e.g. pia-us-michigan}
-dist=${2:?distribution group name, e.g. personal}
+name=${1:?exit name, for example pia-us-east}
+dist=${2:?distribution group, for example personal}
 desc=${3:-"PIA exit $name"}
-: "${NB_API_URL:?set NB_API_URL, e.g. https://netbird.example.com}"
+: "${NB_API_URL:?set NB_API_URL, for example https://netbird.example.com}"
 : "${NB_TOKEN:?set NB_TOKEN to a NetBird personal access token}"
 
 api() {

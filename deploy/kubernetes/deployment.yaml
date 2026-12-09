@@ -1,30 +1,31 @@
-# One PIA exit node. Copy and rename for each region (name, PIA_REGION,
-# NB_HOSTNAME and the setup key Secret).
+# One PIA exit node. For each region, copy this Deployment. In the copy,
+# change the name, the labels, PIA_REGION, NB_HOSTNAME, and the Secret name.
+# Documentation: https://github.com/lludlow/netbird-pia-exit/blob/main/docs/deployment.md
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: pia-us-michigan
+  name: pia-us-east
   namespace: pia-exit
-  labels: { app.kubernetes.io/name: pia-exit, pia-exit/region: us-michigan }
+  labels: { app.kubernetes.io/name: pia-exit, pia-exit/region: us-east }
 spec:
-  replicas: 1 # one NetBird peer per region; do not scale
+  replicas: 1 # Each replica is a NetBird peer. Keep one replica.
   strategy: { type: Recreate }
   selector:
-    matchLabels: { app.kubernetes.io/name: pia-exit, pia-exit/region: us-michigan }
+    matchLabels: { app.kubernetes.io/name: pia-exit, pia-exit/region: us-east }
   template:
     metadata:
-      labels: { app.kubernetes.io/name: pia-exit, pia-exit/region: us-michigan }
+      labels: { app.kubernetes.io/name: pia-exit, pia-exit/region: us-east }
     spec:
       enableServiceLinks: false
       initContainers:
-        # Native sidecar (Kubernetes 1.29+): it starts first and NetBird only
-        # starts once the tunnel is ready, so the kill switch is always in
-        # place before any traffic can be forwarded.
+        # Native sidecar (Kubernetes 1.29 or later). pia-wg starts first.
+        # NetBird starts after the tunnel is ready. Thus the kill switch is
+        # in place before NetBird can send traffic.
         - name: pia-wg
           image: ghcr.io/lludlow/pia-wg:0.1
           restartPolicy: Always
           env:
-            - { name: PIA_REGION, value: us_michigan-pf }
+            - { name: PIA_REGION, value: us-newjersey }
             - { name: PIA_USERNAME_FILE, value: /secrets/pia/username }
             - { name: PIA_PASSWORD_FILE, value: /secrets/pia/password }
           ports:
@@ -48,7 +49,7 @@ spec:
           image: netbirdio/netbird:0.85.0
           env:
             - { name: NB_MANAGEMENT_URL, value: "https://netbird.example.com:443" }
-            - { name: NB_HOSTNAME, value: pia-us-michigan }
+            - { name: NB_HOSTNAME, value: pia-us-east }
             - { name: NB_SETUP_KEY_FILE, value: /secrets/netbird/setup-key }
           securityContext:
             capabilities:
@@ -70,4 +71,4 @@ spec:
         - name: pia-credentials
           secret: { secretName: pia-credentials }
         - name: netbird-setup-key
-          secret: { secretName: pia-us-michigan-netbird }
+          secret: { secretName: pia-us-east-netbird }

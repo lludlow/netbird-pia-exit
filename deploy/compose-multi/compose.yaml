@@ -1,11 +1,14 @@
-# Several PIA exit nodes on one host, sharing one set of PIA credentials.
-# Each region is a pia-wg + netbird pair; add or remove pairs as you like.
+# Many PIA exit nodes on one host. All exit nodes use one set of PIA credentials.
+# Each region is one pair of services: pia-<name> and nb-<name>.
+# You can add pairs or remove pairs.
 #
-#   secrets/pia_username, secrets/pia_password   PIA login (chmod 600)
-#   secrets/nb_<exit>                            one NetBird setup key per exit
-#                                                (scripts/netbird-exit.sh <exit> ...)
+#   secrets/pia_username   Your PIA username.
+#   secrets/pia_password   Your PIA password.
+#   secrets/nb_<exit>      One NetBird setup key for each exit node.
+#                          To make the keys, use scripts/netbird-exit.sh.
 #
-# Set NB_MANAGEMENT_URL below, then: docker compose up -d
+# Set NB_MANAGEMENT_URL below. Then run: docker compose up -d
+# Documentation: https://github.com/lludlow/netbird-pia-exit/blob/main/docs/deployment.md
 
 x-pia: &pia
   image: ghcr.io/lludlow/pia-wg:0.1

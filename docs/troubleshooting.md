@@ -1,0 +1,109 @@
+# Troubleshooting
+
+- [The container does not start](#the-container-does-not-start)
+- [The tunnel does not start](#the-tunnel-does-not-start)
+- [The login fails](#the-login-fails)
+- [The exit node is not in the NetBird app](#the-exit-node-is-not-in-the-netbird-app)
+- [The exit node is selected, but there is no internet](#the-exit-node-is-selected-but-there-is-no-internet)
+- [Useful commands](#useful-commands)
+
+## The container does not start
+
+| Log message | Cause | Corrective action |
+|---|---|---|
+| `the kernel has no WireGuard support` | The host kernel does not have WireGuard. | Load the `wireguard` kernel module, or use Linux 5.6 or later. |
+| `nft: ... Operation not permitted` | The container does not have the necessary permissions. | Docker: add the capability `NET_ADMIN`. Kubernetes: make the `pia-wg` container privileged. |
+| `pia-wg: ... is required`, `... must be ...` | An environment variable is missing or not correct. | Correct the variables that the message shows. Refer to [Configuration](configuration.md#environment-variables). |
+
+## The tunnel does not start
+
+**Symptom:** The log shows `tunnel configured`, and then `tunnel unhealthy, rebuilding` with `no handshake ... after 45s`. This occurs again for each server. `wg show pia0` shows `0 B received`.
+
+**Cause:** The UDP replies from PIA do not get to the host. The PIA WireGuard servers send replies from UDP port 1337 to a random port on your host.
+
+**Corrective action:**
+
+1. Make sure that the host sends packets to PIA and gets no replies. On the host, run this command for 30 seconds:
+
+   ```sh
+   sudo tcpdump -ni <wan-interface> udp port 1337
+   ```
+
+   If you see only packets from your host to port 1337, a firewall stops the replies.
+
+2. Find the firewall that stops the replies. Examine these items:
+
+   - **Stateless provider firewalls.** Some VPS providers (for example, the OVHcloud Edge Network Firewall) and some cloud security groups do not keep a record of outbound connections. Add a rule that accepts inbound UDP with **source** port 1337 and any destination port.
+   - **The host firewall.** Make sure that it accepts replies to outbound UDP (`ct state established,related accept`).
+
+3. Wait a few minutes after you change a provider firewall. Some providers apply changes slowly.
+
+**Symptom:** All servers in one region fail, but other regions operate.
+
+**Cause:** Some ISPs have a bad route to some PIA networks.
+
+**Corrective action:**
+
+1. On the host, test the connection to one server of the region:
+
+   ```sh
+   nc -vz <server-ip> 1337
+   ```
+
+   To find the server IP addresses, use `pia-wg regions -json` or look at the `pia-wg` log.
+
+2. Do the same test from a different network.
+3. If the test passes from the different network only, run the exit node for that region on a different host, for example a VPS.
+
+## The login fails
+
+**Symptom:** The log shows `connect failed` with `PIA rejected the username or password`.
+
+**Corrective action:**
+
+1. Make sure that the username has the format `p1234567`.
+2. Make sure that the credential files do not contain an extra line break. Use `printf '%s'` to write the files, not `echo`.
+3. Make sure that you can log in to the PIA website with the same credentials.
+4. Restart the container. Do not restart it many times. PIA can lock your account after many failed logins.
+
+## The exit node is not in the NetBird app
+
+**Corrective action:**
+
+1. Make sure that the `netbird` container is connected:
+
+   ```sh
+   docker compose exec netbird netbird status
+   ```
+
+   The output must show `Management: Connected`.
+
+2. In the NetBird dashboard, make sure that the peer is in the peer group of the exit node.
+3. Make sure that the route of the exit node is enabled, and that its distribution group contains your device.
+4. On your device, disconnect NetBird and connect it again.
+
+## The exit node is selected, but there is no internet
+
+**Corrective action:**
+
+1. Make sure that `pia-wg` is ready:
+
+   ```sh
+   docker compose exec pia-wg wget -qO- http://127.0.0.1:9586/readyz
+   ```
+
+   The output must be `ok`.
+
+2. Make sure that an access policy lets your device connect to the peer group of the exit node.
+3. Make sure that your device can resolve DNS names. `pia-wg` does not supply DNS. Your device must use a DNS server that it can get to through NetBird or through the exit node.
+
+## Useful commands
+
+| Purpose | Command |
+|---|---|
+| Show the tunnel status | `docker compose exec pia-wg wg show pia0` |
+| Show the kill switch | `docker compose exec pia-wg nft list table inet pia_wg` |
+| Show the policy rule | `docker compose exec pia-wg ip rule` |
+| Show the exit route | `docker compose exec pia-wg ip route show table 20553` |
+| Show the public IP address of the tunnel | `docker run --rm --network container:<pia-wg-container> curlimages/curl -s --interface pia0 https://ifconfig.co` |
+| Show the NetBird status | `docker compose exec netbird netbird status -d` |
