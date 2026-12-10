@@ -27,6 +27,7 @@ import (
 	"github.com/lludlow/netbird-pia-exit/internal/config"
 	"github.com/lludlow/netbird-pia-exit/internal/health"
 	"github.com/lludlow/netbird-pia-exit/internal/provider"
+	"github.com/lludlow/netbird-pia-exit/internal/provider/mullvad"
 	"github.com/lludlow/netbird-pia-exit/internal/provider/pia"
 	"github.com/lludlow/netbird-pia-exit/internal/provider/wgconf"
 	"github.com/lludlow/netbird-pia-exit/internal/supervisor"
@@ -116,6 +117,16 @@ func newProvider(cfg *config.Config) (provider.Provider, error) {
 			Region:        cfg.PIA.Region,
 			TokenLifetime: cfg.PIA.TokenLifetime,
 		}), nil
+	case "mullvad":
+		m := cfg.Mullvad
+		return mullvad.New(mullvad.Options{
+			Account:    m.Account,
+			PrivateKey: m.PrivateKey,
+			Address:    m.Address,
+			Locations:  m.Locations,
+			OwnedOnly:  m.OwnedOnly,
+			StateDir:   cfg.StateDir,
+		})
 	case "wireguard", "proton", "airvpn":
 		return wgconf.New(cfg.Provider, cfg.WireGuard.Configs), nil
 	}
@@ -125,7 +136,7 @@ func newProvider(cfg *config.Config) (provider.Provider, error) {
 func locations(args []string) error {
 	fs := flag.NewFlagSet("locations", flag.ContinueOnError)
 	asJSON := fs.Bool("json", false, "print JSON")
-	filter := fs.String("filter", "", "only locations whose id or name contains this text")
+	filter := fs.String("filter", "", "only locations whose id, name or country contains this text")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -145,6 +156,12 @@ func locations(args []string) error {
 			return err
 		}
 		lister = pia.NewProvider(api, pia.Options{})
+	case "mullvad":
+		p, err := mullvad.New(mullvad.Options{OwnedOnly: os.Getenv("MULLVAD_OWNED_ONLY") == "true"})
+		if err != nil {
+			return err
+		}
+		lister = p
 	default:
 		return fmt.Errorf("VPN_PROVIDER %q has no location list; its servers come from its config files", name)
 	}
@@ -157,7 +174,7 @@ func locations(args []string) error {
 	var rows []provider.LocationInfo
 	f := strings.ToLower(*filter)
 	for _, r := range all {
-		if f != "" && !strings.Contains(strings.ToLower(r.ID+" "+r.Name), f) {
+		if f != "" && !strings.Contains(strings.ToLower(r.ID+" "+r.Name+" "+r.Country), f) {
 			continue
 		}
 		rows = append(rows, r)

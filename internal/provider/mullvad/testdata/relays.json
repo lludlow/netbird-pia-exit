@@ -1,0 +1,158 @@
+{
+ "locations": {
+  "se-got": {
+   "country": "Sweden",
+   "city": "Gothenburg",
+   "latitude": 57.70887,
+   "longitude": 11.97456
+  },
+  "se-sto": {
+   "country": "Sweden",
+   "city": "Stockholm",
+   "latitude": 59.3289,
+   "longitude": 18.0649
+  },
+  "ch-zrh": {
+   "country": "Switzerland",
+   "city": "Zurich",
+   "latitude": 47.366667,
+   "longitude": 8.55
+  }
+ },
+ "wireguard": {
+  "relays": [
+   {
+    "hostname": "se-got-wg-001",
+    "location": "se-got",
+    "active": true,
+    "owned": true,
+    "provider": "31173",
+    "ipv4_addr_in": "185.213.154.66",
+    "include_in_country": true,
+    "weight": 1,
+    "public_key": "5JMPeO7gXIbR5CnUa/NPNK4L5GqUnreF0/Bozai4pl4=",
+    "ipv6_addr_in": "2a03:1b20:5:f011:31::a03f"
+   },
+   {
+    "hostname": "se-got-wg-002",
+    "location": "se-got",
+    "active": false,
+    "owned": true,
+    "provider": "31173",
+    "ipv4_addr_in": "185.213.154.67",
+    "include_in_country": true,
+    "weight": 1,
+    "public_key": "AtvE5KdPeQtOcE2QyXaPt9eQoBV3GBxzimQ2FIuGQ2U=",
+    "ipv6_addr_in": "2a03:1b20:5:f011::a05f"
+   },
+   {
+    "hostname": "se-got-wg-003",
+    "location": "se-got",
+    "active": true,
+    "owned": true,
+    "provider": "31173",
+    "ipv4_addr_in": "185.213.154.68",
+    "include_in_country": true,
+    "weight": 100,
+    "public_key": "BLNHNoGO88LjV/wDBa7CUUwUzPq/fO2UwcGLy56hKy4=",
+    "ipv6_addr_in": "2a03:1b20:5:f011::a09f"
+   },
+   {
+    "hostname": "se-sto-wg-001",
+    "location": "se-sto",
+    "active": true,
+    "owned": false,
+    "provider": "31173",
+    "ipv4_addr_in": "185.195.233.76",
+    "include_in_country": true,
+    "weight": 100,
+    "public_key": "MkP/Jytkg51/Y/EostONjIN6YaFRpsAYiNKMX27/CAY=",
+    "ipv6_addr_in": "2a03:1b20:4:f011::999f"
+   },
+   {
+    "hostname": "se-sto-wg-002",
+    "location": "se-sto",
+    "active": true,
+    "owned": true,
+    "provider": "31173",
+    "ipv4_addr_in": "185.65.135.67",
+    "include_in_country": true,
+    "weight": 100,
+    "public_key": "q2ZZPfumPaRVl4DJfzNdQF/GHfe6BYAzQ2GZZHb6rmI=",
+    "ipv6_addr_in": "2a03:1b20:4:f011::a02f"
+   },
+   {
+    "hostname": "se-sto-wg-003",
+    "location": "se-sto",
+    "active": true,
+    "owned": true,
+    "provider": "31173",
+    "ipv4_addr_in": "185.65.135.68",
+    "include_in_country": true,
+    "weight": 100,
+    "public_key": "qZbwfoY4LHhDPzUROFbG+LqOjB0+Odwjg/Nv3kGolWc=",
+    "ipv6_addr_in": "2a03:1b20:4:f011::f201"
+   },
+   {
+    "hostname": "ch-zrh-wg-001",
+    "location": "ch-zrh",
+    "active": true,
+    "owned": true,
+    "provider": "31173",
+    "ipv4_addr_in": "193.32.127.71",
+    "include_in_country": true,
+    "weight": 100,
+    "public_key": "chvEpRH+05o+ESv8QLzNyY3Phirsym0mUvF03Kt7oCo=",
+    "ipv6_addr_in": "2a03:1b20:a:f011:6::f001"
+   },
+   {
+    "hostname": "ch-zrh-wg-002",
+    "location": "ch-zrh",
+    "active": true,
+    "owned": true,
+    "provider": "31173",
+    "ipv4_addr_in": "193.32.127.70",
+    "include_in_country": true,
+    "weight": 100,
+    "public_key": "cq9ktmbTZwxYCrCSxV8SItOjRhJhLoYYkPThlifkkVI=",
+    "ipv6_addr_in": "2a03:1b20:a:f011:5::f001"
+   },
+   {
+    "hostname": "ch-zrh-wg-003",
+    "location": "ch-zrh",
+    "active": true,
+    "owned": true,
+    "provider": "31173",
+    "ipv4_addr_in": "193.32.127.72",
+    "include_in_country": true,
+    "weight": 100,
+    "public_key": "WHsy9kByfDzRtM1V/uDR2BFNUXqouU61vHdHnrgBMzI=",
+    "ipv6_addr_in": "2a03:1b20:a:f011:7::f001"
+   }
+  ],
+  "port_ranges": [
+   [
+    53,
+    53
+   ],
+   [
+    123,
+    123
+   ],
+   [
+    4000,
+    33433
+   ],
+   [
+    33565,
+    51820
+   ],
+   [
+    52001,
+    60000
+   ]
+  ],
+  "ipv4_gateway": "10.64.0.1",
+  "ipv6_gateway": "fc00:bbbb:bbbb:bb01::1"
+ }
+}

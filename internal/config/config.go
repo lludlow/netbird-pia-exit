@@ -16,7 +16,7 @@ import (
 )
 
 // Providers lists the VPN_PROVIDER values.
-var Providers = []string{"pia", "wireguard", "proton", "airvpn"}
+var Providers = []string{"pia", "mullvad", "wireguard", "proton", "airvpn"}
 
 // Config is the runtime configuration.
 type Config struct {
@@ -24,7 +24,11 @@ type Config struct {
 	Provider string
 
 	PIA       PIA
+	Mullvad   Mullvad
 	WireGuard WireGuard
+
+	// StateDir holds keys that must survive restarts (Mullvad devices).
+	StateDir string
 
 	Interface         string
 	ForwardInterfaces []string
@@ -52,6 +56,16 @@ type PIA struct {
 	ServerListURL string
 	TokenURL      string
 	TokenLifetime time.Duration
+}
+
+// Mullvad holds the Mullvad settings. Either Account, or PrivateKey and
+// Address, are set.
+type Mullvad struct {
+	Account    string
+	PrivateKey string
+	Address    string
+	Locations  []string
+	OwnedOnly  bool
 }
 
 // WireGuard holds the settings for providers configured with standard
@@ -148,6 +162,16 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (*C
 		HandshakeTimeout: dur("HANDSHAKE_TIMEOUT", 3*time.Minute),
 		AllowLAN:         boolean("ALLOW_LAN", false),
 		LogLevel:         strings.ToLower(str("LOG_LEVEL", "info")),
+		StateDir:         str("STATE_DIR", "/var/lib/pia-wg"),
+	}
+	list := func(name string) []string {
+		var out []string
+		for _, f := range strings.Split(getenv(name), ",") {
+			if f = strings.TrimSpace(f); f != "" {
+				out = append(out, f)
+			}
+		}
+		return out
 	}
 
 	// Only the selected provider's settings are read, so a missing PIA
@@ -167,6 +191,26 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (*C
 		if c.PIA.Region == "" {
 			errs = append(errs, errors.New("PIA_REGION is required (a region id such as us_michigan-pf; run `pia-wg regions` to list them)"))
 		}
+	case "mullvad":
+		c.Mullvad = Mullvad{
+			Account:    secret("MULLVAD_ACCOUNT", false),
+			PrivateKey: secret("MULLVAD_PRIVATE_KEY", false),
+			Address:    str("MULLVAD_ADDRESS", ""),
+			Locations:  list("MULLVAD_LOCATION"),
+			OwnedOnly:  boolean("MULLVAD_OWNED_ONLY", false),
+		}
+		m := c.Mullvad
+		switch {
+		case m.Account != "" && m.PrivateKey != "":
+			errs = append(errs, errors.New("set MULLVAD_ACCOUNT or MULLVAD_PRIVATE_KEY, not both"))
+		case m.Account == "" && m.PrivateKey == "":
+			errs = append(errs, errors.New("MULLVAD_ACCOUNT (or MULLVAD_PRIVATE_KEY and MULLVAD_ADDRESS) is required"))
+		case m.PrivateKey != "" && m.Address == "":
+			errs = append(errs, errors.New("MULLVAD_ADDRESS is required with MULLVAD_PRIVATE_KEY"))
+		}
+		if len(m.Locations) == 0 {
+			errs = append(errs, errors.New("MULLVAD_LOCATION is required (a country such as se, a city such as se-got, or a relay such as se-got-wg-001; run `pia-wg locations` to list them)"))
+		}
 	case "wireguard", "proton", "airvpn":
 		c.WireGuard.Configs = str("WG_CONFIG", "/config/wireguard")
 	default:
@@ -174,10 +218,9 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (*C
 	}
 	c.Interface = str("WG_INTERFACE", defaultIface)
 
-	for _, f := range strings.Split(str("FORWARD_INTERFACES", "wt0"), ",") {
-		if f = strings.TrimSpace(f); f != "" {
-			c.ForwardInterfaces = append(c.ForwardInterfaces, f)
-		}
+	c.ForwardInterfaces = list("FORWARD_INTERFACES")
+	if getenv("FORWARD_INTERFACES") == "" {
+		c.ForwardInterfaces = []string{"wt0"}
 	}
 
 	if len(c.ForwardInterfaces) == 0 {

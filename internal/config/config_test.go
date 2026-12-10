@@ -98,3 +98,26 @@ func TestUnknownProvider(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestMullvad(t *testing.T) {
+	c, err := load(env(map[string]string{
+		"VPN_PROVIDER": "mullvad", "MULLVAD_ACCOUNT": "1234 5678", "MULLVAD_LOCATION": "se-got, ch",
+	}), noFiles)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.Mullvad.Locations) != 2 || c.Mullvad.Locations[1] != "ch" || c.StateDir == "" {
+		t.Errorf("unexpected: %+v", c)
+	}
+	for name, e := range map[string]map[string]string{
+		"both":       {"MULLVAD_ACCOUNT": "1", "MULLVAD_PRIVATE_KEY": "k", "MULLVAD_ADDRESS": "10.0.0.1", "MULLVAD_LOCATION": "se"},
+		"neither":    {"MULLVAD_LOCATION": "se"},
+		"no address": {"MULLVAD_PRIVATE_KEY": "k", "MULLVAD_LOCATION": "se"},
+		"no place":   {"MULLVAD_ACCOUNT": "1"},
+	} {
+		e["VPN_PROVIDER"] = "mullvad"
+		if _, err := load(env(e), noFiles); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+}
