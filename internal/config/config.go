@@ -16,7 +16,7 @@ import (
 )
 
 // Providers lists the VPN_PROVIDER values.
-var Providers = []string{"pia", "mullvad", "wireguard", "proton", "airvpn"}
+var Providers = []string{"pia", "mullvad", "ivpn", "wireguard", "proton", "airvpn"}
 
 // Config is the runtime configuration.
 type Config struct {
@@ -25,6 +25,7 @@ type Config struct {
 
 	PIA       PIA
 	Mullvad   Mullvad
+	IVPN      IVPN
 	WireGuard WireGuard
 
 	// StateDir holds keys that must survive restarts (Mullvad devices).
@@ -66,6 +67,15 @@ type Mullvad struct {
 	Address    string
 	Locations  []string
 	OwnedOnly  bool
+}
+
+// IVPN holds the IVPN settings. Either Account, or PrivateKey and Address,
+// are set.
+type IVPN struct {
+	Account    string
+	PrivateKey string
+	Address    string
+	Locations  []string
 }
 
 // WireGuard holds the settings for providers configured with standard
@@ -210,6 +220,25 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (*C
 		}
 		if len(m.Locations) == 0 {
 			errs = append(errs, errors.New("MULLVAD_LOCATION is required (a country such as se, a city such as se-got, or a relay such as se-got-wg-001; run `pia-wg locations` to list them)"))
+		}
+	case "ivpn":
+		c.IVPN = IVPN{
+			Account:    secret("IVPN_ACCOUNT", false),
+			PrivateKey: secret("IVPN_PRIVATE_KEY", false),
+			Address:    str("IVPN_ADDRESS", ""),
+			Locations:  list("IVPN_LOCATION"),
+		}
+		v := c.IVPN
+		switch {
+		case v.Account != "" && v.PrivateKey != "":
+			errs = append(errs, errors.New("set IVPN_ACCOUNT or IVPN_PRIVATE_KEY, not both"))
+		case v.Account == "" && v.PrivateKey == "":
+			errs = append(errs, errors.New("IVPN_ACCOUNT (or IVPN_PRIVATE_KEY and IVPN_ADDRESS) is required"))
+		case v.PrivateKey != "" && v.Address == "":
+			errs = append(errs, errors.New("IVPN_ADDRESS is required with IVPN_PRIVATE_KEY"))
+		}
+		if len(v.Locations) == 0 {
+			errs = append(errs, errors.New("IVPN_LOCATION is required (a country such as ch, a gateway such as us-ny, or a server such as ch1; run `pia-wg locations` to list them)"))
 		}
 	case "wireguard", "proton", "airvpn":
 		c.WireGuard.Configs = str("WG_CONFIG", "/config/wireguard")

@@ -121,3 +121,18 @@ func TestMullvad(t *testing.T) {
 		}
 	}
 }
+
+func TestIVPN(t *testing.T) {
+	c, err := load(env(map[string]string{
+		"VPN_PROVIDER": "ivpn", "IVPN_ACCOUNT_FILE": "/run/secrets/ivpn", "IVPN_LOCATION": "us-ny",
+	}), func(string) ([]byte, error) { return []byte("i-AAAA-BBBB-CCCC\n"), nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.IVPN.Account != "i-AAAA-BBBB-CCCC" || c.IVPN.Locations[0] != "us-ny" {
+		t.Errorf("unexpected: %+v", c.IVPN)
+	}
+	if _, err := load(env(map[string]string{"VPN_PROVIDER": "ivpn", "IVPN_LOCATION": "ch"}), noFiles); err == nil {
+		t.Error("expected an error without credentials")
+	}
+}

@@ -27,6 +27,7 @@ import (
 	"github.com/lludlow/netbird-pia-exit/internal/config"
 	"github.com/lludlow/netbird-pia-exit/internal/health"
 	"github.com/lludlow/netbird-pia-exit/internal/provider"
+	"github.com/lludlow/netbird-pia-exit/internal/provider/ivpn"
 	"github.com/lludlow/netbird-pia-exit/internal/provider/mullvad"
 	"github.com/lludlow/netbird-pia-exit/internal/provider/pia"
 	"github.com/lludlow/netbird-pia-exit/internal/provider/wgconf"
@@ -127,6 +128,15 @@ func newProvider(cfg *config.Config) (provider.Provider, error) {
 			OwnedOnly:  m.OwnedOnly,
 			StateDir:   cfg.StateDir,
 		})
+	case "ivpn":
+		v := cfg.IVPN
+		return ivpn.New(ivpn.Options{
+			Account:    v.Account,
+			PrivateKey: v.PrivateKey,
+			Address:    v.Address,
+			Locations:  v.Locations,
+			StateDir:   cfg.StateDir,
+		})
 	case "wireguard", "proton", "airvpn":
 		return wgconf.New(cfg.Provider, cfg.WireGuard.Configs), nil
 	}
@@ -158,6 +168,12 @@ func locations(args []string) error {
 		lister = pia.NewProvider(api, pia.Options{})
 	case "mullvad":
 		p, err := mullvad.New(mullvad.Options{OwnedOnly: os.Getenv("MULLVAD_OWNED_ONLY") == "true"})
+		if err != nil {
+			return err
+		}
+		lister = p
+	case "ivpn":
+		p, err := ivpn.New(ivpn.Options{})
 		if err != nil {
 			return err
 		}
