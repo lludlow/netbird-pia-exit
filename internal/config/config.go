@@ -1,8 +1,9 @@
-// Package config loads pia-wg settings from environment variables.
+// Package config loads settings from environment variables.
 //
-// Every secret can be given directly (PIA_PASSWORD) or as a path to a file
-// that holds it (PIA_PASSWORD_FILE), so it works with Docker secrets and
-// Kubernetes Secret volumes alike.
+// VPN_PROVIDER picks the provider; its settings use that provider's prefix
+// (PIA_*, MULLVAD_*, ...). Every secret can be given directly (PIA_PASSWORD)
+// or as a path to a file that holds it (PIA_PASSWORD_FILE), so it works with
+// Docker secrets and Kubernetes Secret volumes alike.
 package config
 
 import (
@@ -14,14 +15,21 @@ import (
 	"time"
 )
 
+// Providers lists the VPN_PROVIDER values.
+var Providers = []string{"pia", "mullvad", "ivpn", "wireguard", "proton", "airvpn"}
+
 // Config is the runtime configuration.
 type Config struct {
-	Username string
-	Password string
-	Region   string
+	// Provider is the VPN_PROVIDER value.
+	Provider string
 
-	ServerListURL string
-	TokenURL      string
+	PIA       PIA
+	Mullvad   Mullvad
+	IVPN      IVPN
+	WireGuard WireGuard
+
+	// StateDir holds keys that must survive restarts (Mullvad devices).
+	StateDir string
 
 	Interface         string
 	ForwardInterfaces []string
@@ -32,7 +40,6 @@ type Config struct {
 	HealthAddr       string
 	CheckInterval    time.Duration
 	HandshakeTimeout time.Duration
-	TokenLifetime    time.Duration
 
 	// AllowLAN lets peers that use this exit reach the networks the host can
 	// reach directly. Off by default: an exit node should only reach the
@@ -40,6 +47,43 @@ type Config struct {
 	AllowLAN bool
 
 	LogLevel string
+}
+
+// PIA holds the Private Internet Access settings.
+type PIA struct {
+	Username      string
+	Password      string
+	Region        string
+	ServerListURL string
+	TokenURL      string
+	TokenLifetime time.Duration
+}
+
+// Mullvad holds the Mullvad settings. Either Account, or PrivateKey and
+// Address, are set.
+type Mullvad struct {
+	Account    string
+	PrivateKey string
+	Address    string
+	Locations  []string
+	OwnedOnly  bool
+}
+
+// IVPN holds the IVPN settings. Either Account, or PrivateKey and Address,
+// are set.
+type IVPN struct {
+	Account    string
+	PrivateKey string
+	Address    string
+	Locations  []string
+}
+
+// WireGuard holds the settings for providers configured with standard
+// WireGuard config files (wireguard, proton, airvpn).
+type WireGuard struct {
+	// Configs is a .conf file, or a directory whose .conf files are each
+	// one server to fail over between.
+	Configs string
 }
 
 // Defaults that callers rarely need to change.
@@ -119,32 +163,95 @@ func load(getenv func(string) string, readFile func(string) ([]byte, error)) (*C
 	}
 
 	c := &Config{
-		Username:         secret("PIA_USERNAME", true),
-		Password:         secret("PIA_PASSWORD", true),
-		Region:           str("PIA_REGION", ""),
-		ServerListURL:    str("PIA_SERVERLIST_URL", DefaultServerListURL),
-		TokenURL:         str("PIA_TOKEN_URL", DefaultTokenURL),
-		Interface:        str("WG_INTERFACE", "pia0"),
+		Provider:         strings.ToLower(str("VPN_PROVIDER", "pia")),
 		RouteTable:       num("ROUTE_TABLE", 20553, 1, 0x7FFFFFFF),
 		RulePriority:     num("RULE_PRIORITY", 2000, 1, 32765),
 		MTU:              num("WG_MTU", 1420, 1280, 1500),
 		HealthAddr:       str("HEALTH_ADDR", ":9586"),
 		CheckInterval:    dur("CHECK_INTERVAL", 15*time.Second),
 		HandshakeTimeout: dur("HANDSHAKE_TIMEOUT", 3*time.Minute),
-		TokenLifetime:    dur("TOKEN_LIFETIME", 20*time.Hour),
 		AllowLAN:         boolean("ALLOW_LAN", false),
 		LogLevel:         strings.ToLower(str("LOG_LEVEL", "info")),
+		StateDir:         str("STATE_DIR", "/var/lib/pia-wg"),
 	}
-
-	for _, f := range strings.Split(str("FORWARD_INTERFACES", "wt0"), ",") {
-		if f = strings.TrimSpace(f); f != "" {
-			c.ForwardInterfaces = append(c.ForwardInterfaces, f)
+	list := func(name string) []string {
+		var out []string
+		for _, f := range strings.Split(getenv(name), ",") {
+			if f = strings.TrimSpace(f); f != "" {
+				out = append(out, f)
+			}
 		}
+		return out
 	}
 
-	if c.Region == "" {
-		errs = append(errs, errors.New("PIA_REGION is required (a region id such as us_michigan-pf; run `pia-wg regions` to list them)"))
+	// Only the selected provider's settings are read, so a missing PIA
+	// password is not an error when running Mullvad.
+	defaultIface := "vpn0"
+	switch c.Provider {
+	case "pia":
+		defaultIface = "pia0" // kept for existing deployments
+		c.PIA = PIA{
+			Username:      secret("PIA_USERNAME", true),
+			Password:      secret("PIA_PASSWORD", true),
+			Region:        str("PIA_REGION", ""),
+			ServerListURL: str("PIA_SERVERLIST_URL", DefaultServerListURL),
+			TokenURL:      str("PIA_TOKEN_URL", DefaultTokenURL),
+			TokenLifetime: dur("TOKEN_LIFETIME", 20*time.Hour),
+		}
+		if c.PIA.Region == "" {
+			errs = append(errs, errors.New("PIA_REGION is required (a region id such as us_michigan-pf; run `pia-wg regions` to list them)"))
+		}
+	case "mullvad":
+		c.Mullvad = Mullvad{
+			Account:    secret("MULLVAD_ACCOUNT", false),
+			PrivateKey: secret("MULLVAD_PRIVATE_KEY", false),
+			Address:    str("MULLVAD_ADDRESS", ""),
+			Locations:  list("MULLVAD_LOCATION"),
+			OwnedOnly:  boolean("MULLVAD_OWNED_ONLY", false),
+		}
+		m := c.Mullvad
+		switch {
+		case m.Account != "" && m.PrivateKey != "":
+			errs = append(errs, errors.New("set MULLVAD_ACCOUNT or MULLVAD_PRIVATE_KEY, not both"))
+		case m.Account == "" && m.PrivateKey == "":
+			errs = append(errs, errors.New("MULLVAD_ACCOUNT (or MULLVAD_PRIVATE_KEY and MULLVAD_ADDRESS) is required"))
+		case m.PrivateKey != "" && m.Address == "":
+			errs = append(errs, errors.New("MULLVAD_ADDRESS is required with MULLVAD_PRIVATE_KEY"))
+		}
+		if len(m.Locations) == 0 {
+			errs = append(errs, errors.New("MULLVAD_LOCATION is required (a country such as se, a city such as se-got, or a relay such as se-got-wg-001; run `pia-wg locations` to list them)"))
+		}
+	case "ivpn":
+		c.IVPN = IVPN{
+			Account:    secret("IVPN_ACCOUNT", false),
+			PrivateKey: secret("IVPN_PRIVATE_KEY", false),
+			Address:    str("IVPN_ADDRESS", ""),
+			Locations:  list("IVPN_LOCATION"),
+		}
+		v := c.IVPN
+		switch {
+		case v.Account != "" && v.PrivateKey != "":
+			errs = append(errs, errors.New("set IVPN_ACCOUNT or IVPN_PRIVATE_KEY, not both"))
+		case v.Account == "" && v.PrivateKey == "":
+			errs = append(errs, errors.New("IVPN_ACCOUNT (or IVPN_PRIVATE_KEY and IVPN_ADDRESS) is required"))
+		case v.PrivateKey != "" && v.Address == "":
+			errs = append(errs, errors.New("IVPN_ADDRESS is required with IVPN_PRIVATE_KEY"))
+		}
+		if len(v.Locations) == 0 {
+			errs = append(errs, errors.New("IVPN_LOCATION is required (a country such as ch, a gateway such as us-ny, or a server such as ch1; run `pia-wg locations` to list them)"))
+		}
+	case "wireguard", "proton", "airvpn":
+		c.WireGuard.Configs = str("WG_CONFIG", "/config/wireguard")
+	default:
+		errs = append(errs, fmt.Errorf("VPN_PROVIDER %q is not supported (want one of %s)", c.Provider, strings.Join(Providers, ", ")))
 	}
+	c.Interface = str("WG_INTERFACE", defaultIface)
+
+	c.ForwardInterfaces = list("FORWARD_INTERFACES")
+	if getenv("FORWARD_INTERFACES") == "" {
+		c.ForwardInterfaces = []string{"wt0"}
+	}
+
 	if len(c.ForwardInterfaces) == 0 {
 		errs = append(errs, errors.New("FORWARD_INTERFACES must name at least one interface"))
 	}

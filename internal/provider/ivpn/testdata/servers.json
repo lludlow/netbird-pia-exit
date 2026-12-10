@@ -1,0 +1,507 @@
+{
+ "wireguard": [
+  {
+   "gateway": "ch.wg.ivpn.net",
+   "country_code": "CH",
+   "country": "Switzerland",
+   "city": "Zurich",
+   "latitude": 47.38,
+   "longitude": 8.55,
+   "isp": "M247",
+   "hosts": [
+    {
+     "hostname": "ch1.wg.ivpn.net",
+     "dns_name": "ch1.gw.ivpn.net",
+     "host": "185.212.170.141",
+     "public_key": "dU7gLfcupYd37LW0q6cxC6PHMba+eUFAUOoU/ryXZkY=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {
+      "local_ip": "fd00:4956:504e:ffff::/96"
+     },
+     "load": 54.03,
+     "multihop_port": 23601,
+     "v2ray": "37.120.213.138",
+     "isp": "M247"
+    },
+    {
+     "hostname": "ch2.wg.ivpn.net",
+     "dns_name": "ch2.gw.ivpn.net",
+     "host": "81.17.24.165",
+     "public_key": "KRKeAFMJY6OH9RABaeC4feQG/JgbacZVg/w6VUjBSVQ=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {
+      "local_ip": "fd00:4956:504e:ffff::/96"
+     },
+     "load": 30.64,
+     "multihop_port": 20880,
+     "v2ray": "81.17.24.167",
+     "isp": "Privatelayer"
+    },
+    {
+     "hostname": "ch3.wg.ivpn.net",
+     "dns_name": "ch3.gw.ivpn.net",
+     "host": "141.255.166.198",
+     "public_key": "JBpgBKtqIneRuEga7mbP2PAk/e4HPRaC11H0A0+R3lA=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {
+      "local_ip": "fd00:4956:504e:ffff::/96"
+     },
+     "load": 36.9,
+     "multihop_port": 22901,
+     "v2ray": "179.43.167.66",
+     "isp": "Privatelayer"
+    }
+   ]
+  },
+  {
+   "gateway": "nl.wg.ivpn.net",
+   "country_code": "NL",
+   "country": "Netherlands",
+   "city": "Amsterdam",
+   "latitude": 52.376,
+   "longitude": 4.898,
+   "isp": "Datapacket",
+   "hosts": [
+    {
+     "hostname": "nl2.wg.ivpn.net",
+     "dns_name": "nl2.gw.ivpn.net",
+     "host": "185.102.218.104",
+     "public_key": "AsMT2FqpkZbjzWeDch6GwufF5odl259W/hIkGytVfWo=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {
+      "local_ip": "fd00:4956:504e:ffff::/96"
+     },
+     "load": 17.85,
+     "multihop_port": 20910,
+     "v2ray": "185.102.218.99",
+     "isp": "Datapacket"
+    },
+    {
+     "hostname": "nl3.wg.ivpn.net",
+     "dns_name": "nl3.gw.ivpn.net",
+     "host": "95.211.95.9",
+     "public_key": "XDU6Syq1DY82IMatsHV0x/TAtbLiRwh/SdFCXlEn40c=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {
+      "local_ip": "fd00:4956:504e:ffff::/96"
+     },
+     "load": 7.47,
+     "multihop_port": 23101,
+     "v2ray": "95.211.172.72",
+     "isp": "Leaseweb"
+    },
+    {
+     "hostname": "nl5.wg.ivpn.net",
+     "dns_name": "nl5.gw.ivpn.net",
+     "host": "95.211.243.162",
+     "public_key": "NCagAawwRixI6Iw/NWiGD8lbjDNCl0aTICZKJtO/1HA=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {
+      "local_ip": "fd00:4956:504e:ffff::/96"
+     },
+     "load": 44.49,
+     "multihop_port": 23901,
+     "v2ray": "95.211.187.225",
+     "isp": "Leaseweb"
+    },
+    {
+     "hostname": "nl6.wg.ivpn.net",
+     "dns_name": "nl6.gw.ivpn.net",
+     "host": "95.211.243.182",
+     "public_key": "hMWpqb3FEATHIbImPVWB/5z2nWIXghwpnJjevPY+1H0=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {
+      "local_ip": "fd00:4956:504e:ffff::/96"
+     },
+     "load": 16.31,
+     "multihop_port": 24101,
+     "v2ray": "95.211.187.231",
+     "isp": "Leaseweb"
+    },
+    {
+     "hostname": "nl7.wg.ivpn.net",
+     "dns_name": "nl7.gw.ivpn.net",
+     "host": "95.211.172.105",
+     "public_key": "hQNYqtfOOAEz0IGshLx/TI9hUrfR9gIIkjVm4VsCbBM=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {
+      "local_ip": "fd00:4956:504e:ffff::/96"
+     },
+     "load": 37.76,
+     "multihop_port": 22501,
+     "v2ray": "95.211.172.107",
+     "isp": "Leaseweb"
+    },
+    {
+     "hostname": "nl8.wg.ivpn.net",
+     "dns_name": "nl8.gw.ivpn.net",
+     "host": "95.211.198.167",
+     "public_key": "/nY1/OhVhdHtbnU/s31zYUuPBH0pizv4DemW5KDOUkg=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {
+      "local_ip": "fd00:4956:504e:ffff::/96"
+     },
+     "load": 26.77,
+     "multihop_port": 22801,
+     "v2ray": "95.211.198.169",
+     "isp": "Leaseweb"
+    }
+   ]
+  },
+  {
+   "gateway": "se.wg.ivpn.net",
+   "country_code": "SE",
+   "country": "Sweden",
+   "city": "Stockholm",
+   "latitude": 59.3508,
+   "longitude": 18.0973,
+   "isp": "GleSyS",
+   "hosts": [
+    {
+     "hostname": "se1.wg.ivpn.net",
+     "dns_name": "se1.gw.ivpn.net",
+     "host": "80.67.10.141",
+     "public_key": "u8VHnYEpoEjJWDAF9NAUkU6s810RnkMuhEfFD9U0cGo=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {},
+     "load": 51.72,
+     "multihop_port": 24001,
+     "v2ray": "80.67.10.139",
+     "isp": "GleSyS"
+    },
+    {
+     "hostname": "se2.wg.ivpn.net",
+     "dns_name": "se2.gw.ivpn.net",
+     "host": "37.120.153.226",
+     "public_key": "2n0nFE1g/+vQr2AOQPm9Igyiy0zh9uTTultvOOSkMRo=",
+     "local_ip": "172.16.0.1/12",
+     "ipv6": {
+      "local_ip": "fd00:4956:504e:ffff::/96"
+     },
+     "load": 16.17,
+     "multihop_port": 20970,
+     "v2ray": "37.120.153.227",
+     "isp": "M247"
+    }
+   ]
+  }
+ ],
+ "openvpn": [],
+ "config": {
+  "antitracker": {
+   "default": {
+    "ip": "10.0.254.2",
+    "multihop-ip": "10.0.254.102"
+   },
+   "hardcore": {
+    "ip": "10.0.254.3",
+    "multihop-ip": "10.0.254.103"
+   }
+  },
+  "antitracker_plus": {
+   "DnsServers": [
+    {
+     "Name": "Basic",
+     "Description": "Basic",
+     "Normal": "10.0.254.4",
+     "Hardcore": "10.0.254.5"
+    },
+    {
+     "Name": "Comprehensive",
+     "Description": "Comprehensive",
+     "Normal": "10.0.254.6",
+     "Hardcore": "10.0.254.7"
+    },
+    {
+     "Name": "Restrictive",
+     "Description": "Restrictive",
+     "Normal": "10.0.254.18",
+     "Hardcore": "10.0.254.19"
+    },
+    {
+     "Name": "Easylist",
+     "Description": "EasyList + EasyPrivacy",
+     "Normal": "10.0.254.14",
+     "Hardcore": "10.0.254.15"
+    },
+    {
+     "Name": "Oisdbig",
+     "Description": "OISD Big",
+     "Normal": "10.0.254.2",
+     "Hardcore": "10.0.254.3"
+    },
+    {
+     "Name": "Stevenblack",
+     "Description": "Steven Black Unified + Ads + Malware",
+     "Normal": "10.0.254.20",
+     "Hardcore": "10.0.254.21"
+    },
+    {
+     "Name": "Hagezilight",
+     "Description": "Hagezi Light",
+     "Normal": "10.0.254.22",
+     "Hardcore": "10.0.254.23"
+    },
+    {
+     "Name": "Hagezipro",
+     "Description": "Hagezi Pro",
+     "Normal": "10.0.254.10",
+     "Hardcore": "10.0.254.11"
+    },
+    {
+     "Name": "Hageziproplus",
+     "Description": "Hagezi Pro++",
+     "Normal": "10.0.254.24",
+     "Hardcore": "10.0.254.25"
+    },
+    {
+     "Name": "Hageziultimate",
+     "Description": "Hagezi Ultimate",
+     "Normal": "10.0.254.12",
+     "Hardcore": "10.0.254.13"
+    }
+   ]
+  },
+  "api": {
+   "ips": [
+    "198.50.177.220",
+    "149.56.162.156",
+    "198.50.177.222",
+    "149.56.162.159",
+    "198.50.177.223"
+   ],
+   "ipv6s": [
+    "2607:5300:203:1735::8888",
+    "2607:5300:203:1735::8",
+    "2607:5300:203:1735:6580:7300:0:aaaa"
+   ]
+  },
+  "ports": {
+   "test": [
+    {
+     "echoserver": "37.187.112.240"
+    }
+   ],
+   "openvpn": [
+    {
+     "type": "UDP",
+     "port": 53
+    },
+    {
+     "type": "UDP",
+     "port": 80
+    },
+    {
+     "type": "UDP",
+     "range": {
+      "min": 5500,
+      "max": 19999
+     }
+    },
+    {
+     "type": "UDP",
+     "range": {
+      "min": 60000,
+      "max": 65000
+     }
+    },
+    {
+     "type": "UDP",
+     "port": 123
+    },
+    {
+     "type": "UDP",
+     "port": 2049
+    },
+    {
+     "type": "UDP",
+     "range": {
+      "min": 50000,
+      "max": 59999
+     }
+    },
+    {
+     "type": "UDP",
+     "port": 2050
+    },
+    {
+     "type": "UDP",
+     "range": {
+      "min": 40000,
+      "max": 49999
+     }
+    },
+    {
+     "type": "UDP",
+     "port": 443
+    },
+    {
+     "type": "UDP",
+     "port": 1194
+    },
+    {
+     "type": "UDP",
+     "range": {
+      "min": 30000,
+      "max": 39999
+     }
+    },
+    {
+     "type": "TCP",
+     "port": 80
+    },
+    {
+     "type": "TCP",
+     "port": 443
+    },
+    {
+     "type": "TCP",
+     "port": 1194
+    },
+    {
+     "type": "TCP",
+     "port": 2049
+    },
+    {
+     "type": "TCP",
+     "port": 2050
+    },
+    {
+     "type": "TCP",
+     "port": 30587
+    },
+    {
+     "type": "TCP",
+     "port": 41893
+    },
+    {
+     "type": "TCP",
+     "port": 48574
+    },
+    {
+     "type": "TCP",
+     "port": 58237
+    },
+    {
+     "type": "TCP",
+     "range": {
+      "min": 5500,
+      "max": 19999
+     }
+    },
+    {
+     "type": "TCP",
+     "range": {
+      "min": 30000,
+      "max": 65000
+     }
+    }
+   ],
+   "wireguard": [
+    {
+     "type": "UDP",
+     "port": 53
+    },
+    {
+     "type": "UDP",
+     "port": 80
+    },
+    {
+     "type": "UDP",
+     "port": 123
+    },
+    {
+     "type": "UDP",
+     "port": 443
+    },
+    {
+     "type": "UDP",
+     "port": 500
+    },
+    {
+     "type": "UDP",
+     "port": 1194
+    },
+    {
+     "type": "UDP",
+     "port": 2049
+    },
+    {
+     "type": "UDP",
+     "port": 2050
+    },
+    {
+     "type": "UDP",
+     "port": 4500
+    },
+    {
+     "type": "UDP",
+     "port": 30587
+    },
+    {
+     "type": "UDP",
+     "port": 41893
+    },
+    {
+     "type": "UDP",
+     "port": 48574
+    },
+    {
+     "type": "UDP",
+     "port": 58237
+    },
+    {
+     "type": "UDP",
+     "range": {
+      "min": 5500,
+      "max": 19999
+     }
+    },
+    {
+     "type": "UDP",
+     "range": {
+      "min": 30000,
+      "max": 65000
+     }
+    }
+   ],
+   "obfs3": {
+    "port": 5145
+   },
+   "obfs4": {
+    "port": 5146
+   },
+   "v2ray": {
+    "id": "27de860d-5601-412d-8b71-baa048a94b98",
+    "openvpn": [
+     {
+      "type": "UDP",
+      "port": 20501
+     },
+     {
+      "type": "UDP",
+      "port": 20502
+     },
+     {
+      "type": "UDP",
+      "port": 20503
+     },
+     {
+      "type": "UDP",
+      "port": 20504
+     },
+     {
+      "type": "TCP",
+      "port": 1443
+     }
+    ],
+    "wireguard": [
+     {
+      "type": "UDP",
+      "port": 15351
+     }
+    ]
+   }
+  }
+ }
+}

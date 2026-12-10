@@ -25,9 +25,20 @@ spec:
           image: ghcr.io/lludlow/pia-wg:0.1
           restartPolicy: Always
           env:
+            - { name: VPN_PROVIDER, value: pia }
             - { name: PIA_REGION, value: us-newjersey }
             - { name: PIA_USERNAME_FILE, value: /secrets/pia/username }
             - { name: PIA_PASSWORD_FILE, value: /secrets/pia/password }
+            # Mullvad or IVPN: pods have no persistent state by default, so
+            # use a key from the provider's WireGuard config generator
+            # instead of the account number. Put the key in the Secret:
+            #   - { name: VPN_PROVIDER, value: mullvad }
+            #   - { name: MULLVAD_LOCATION, value: se-got }
+            #   - { name: MULLVAD_PRIVATE_KEY_FILE, value: /secrets/pia/private-key }
+            #   - { name: MULLVAD_ADDRESS, value: 10.64.12.34/32 }
+            # (For IVPN, use the IVPN_ names.)
+            # Proton VPN or AirVPN: put the .conf files in the Secret and set
+            # VPN_PROVIDER to proton or airvpn and WG_CONFIG to /secrets/pia.
           ports:
             - { name: health, containerPort: 9586 }
           securityContext:

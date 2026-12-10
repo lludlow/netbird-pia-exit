@@ -2,7 +2,7 @@
 // routes traffic arriving from a NetBird interface through it, fail closed.
 //
 //	pia-wg              run the tunnel (default)
-//	pia-wg regions      list PIA regions that offer WireGuard
+//	pia-wg locations    list the provider's locations (alias: regions)
 //	pia-wg healthcheck  exit 0 when the tunnel is ready (for Docker HEALTHCHECK)
 //	pia-wg version      print the version
 package main
@@ -26,7 +26,11 @@ import (
 
 	"github.com/lludlow/netbird-pia-exit/internal/config"
 	"github.com/lludlow/netbird-pia-exit/internal/health"
-	"github.com/lludlow/netbird-pia-exit/internal/pia"
+	"github.com/lludlow/netbird-pia-exit/internal/provider"
+	"github.com/lludlow/netbird-pia-exit/internal/provider/ivpn"
+	"github.com/lludlow/netbird-pia-exit/internal/provider/mullvad"
+	"github.com/lludlow/netbird-pia-exit/internal/provider/pia"
+	"github.com/lludlow/netbird-pia-exit/internal/provider/wgconf"
 	"github.com/lludlow/netbird-pia-exit/internal/supervisor"
 	"github.com/lludlow/netbird-pia-exit/internal/tunnel"
 )
@@ -44,14 +48,14 @@ func main() {
 	switch cmd {
 	case "run":
 		err = run()
-	case "regions":
-		err = regions(args)
+	case "locations", "regions":
+		err = locations(args)
 	case "healthcheck":
 		err = healthcheck()
 	case "version":
 		fmt.Println(version)
 	default:
-		err = fmt.Errorf("unknown command %q (want run, regions, healthcheck or version)", cmd)
+		err = fmt.Errorf("unknown command %q (want run, locations, healthcheck or version)", cmd)
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "pia-wg:", err)
@@ -65,9 +69,9 @@ func run() error {
 		return err
 	}
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level(cfg.LogLevel)}))
-	log.Info("starting", "version", version, "region", cfg.Region, "interface", cfg.Interface, "forward", cfg.ForwardInterfaces)
+	log.Info("starting", "version", version, "provider", cfg.Provider, "interface", cfg.Interface, "forward", cfg.ForwardInterfaces)
 
-	api, err := pia.NewClient(cfg.ServerListURL, cfg.TokenURL)
+	prov, err := newProvider(cfg)
 	if err != nil {
 		return err
 	}
@@ -87,7 +91,7 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	err = supervisor.New(cfg, api, tun, state, log).Run(ctx)
+	err = supervisor.New(cfg, prov, tun, state, log).Run(ctx)
 
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -101,44 +105,95 @@ func run() error {
 	return err
 }
 
-func regions(args []string) error {
-	fs := flag.NewFlagSet("regions", flag.ContinueOnError)
+func newProvider(cfg *config.Config) (provider.Provider, error) {
+	switch cfg.Provider {
+	case "pia":
+		api, err := pia.NewClient(cfg.PIA.ServerListURL, cfg.PIA.TokenURL)
+		if err != nil {
+			return nil, err
+		}
+		return pia.NewProvider(api, pia.Options{
+			Username:      cfg.PIA.Username,
+			Password:      cfg.PIA.Password,
+			Region:        cfg.PIA.Region,
+			TokenLifetime: cfg.PIA.TokenLifetime,
+		}), nil
+	case "mullvad":
+		m := cfg.Mullvad
+		return mullvad.New(mullvad.Options{
+			Account:    m.Account,
+			PrivateKey: m.PrivateKey,
+			Address:    m.Address,
+			Locations:  m.Locations,
+			OwnedOnly:  m.OwnedOnly,
+			StateDir:   cfg.StateDir,
+		})
+	case "ivpn":
+		v := cfg.IVPN
+		return ivpn.New(ivpn.Options{
+			Account:    v.Account,
+			PrivateKey: v.PrivateKey,
+			Address:    v.Address,
+			Locations:  v.Locations,
+			StateDir:   cfg.StateDir,
+		})
+	case "wireguard", "proton", "airvpn":
+		return wgconf.New(cfg.Provider, cfg.WireGuard.Configs), nil
+	}
+	return nil, fmt.Errorf("unsupported provider %q", cfg.Provider)
+}
+
+func locations(args []string) error {
+	fs := flag.NewFlagSet("locations", flag.ContinueOnError)
 	asJSON := fs.Bool("json", false, "print JSON")
-	filter := fs.String("filter", "", "only regions whose id or name contains this text")
+	filter := fs.String("filter", "", "only locations whose id, name or country contains this text")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	url := os.Getenv("PIA_SERVERLIST_URL")
-	if url == "" {
-		url = config.DefaultServerListURL
+	name := strings.ToLower(os.Getenv("VPN_PROVIDER"))
+	if name == "" {
+		name = "pia"
 	}
-	api, err := pia.NewClient(url, "")
-	if err != nil {
-		return err
+	var lister provider.Lister
+	switch name {
+	case "pia":
+		url := os.Getenv("PIA_SERVERLIST_URL")
+		if url == "" {
+			url = config.DefaultServerListURL
+		}
+		api, err := pia.NewClient(url, "")
+		if err != nil {
+			return err
+		}
+		lister = pia.NewProvider(api, pia.Options{})
+	case "mullvad":
+		p, err := mullvad.New(mullvad.Options{OwnedOnly: os.Getenv("MULLVAD_OWNED_ONLY") == "true"})
+		if err != nil {
+			return err
+		}
+		lister = p
+	case "ivpn":
+		p, err := ivpn.New(ivpn.Options{})
+		if err != nil {
+			return err
+		}
+		lister = p
+	default:
+		return fmt.Errorf("VPN_PROVIDER %q has no location list; its servers come from its config files", name)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	list, err := api.ServerList(ctx)
+	all, err := lister.Locations(ctx)
 	if err != nil {
 		return err
 	}
-	type row struct {
-		ID          string `json:"id"`
-		Name        string `json:"name"`
-		Country     string `json:"country"`
-		PortForward bool   `json:"port_forward"`
-		Servers     int    `json:"wireguard_servers"`
-	}
-	var rows []row
+	var rows []provider.LocationInfo
 	f := strings.ToLower(*filter)
-	for _, r := range list.Regions {
-		if r.Offline || len(r.Servers.WG) == 0 {
+	for _, r := range all {
+		if f != "" && !strings.Contains(strings.ToLower(r.ID+" "+r.Name+" "+r.Country), f) {
 			continue
 		}
-		if f != "" && !strings.Contains(strings.ToLower(r.ID+" "+r.Name), f) {
-			continue
-		}
-		rows = append(rows, row{r.ID, r.Name, r.Country, r.PortForward, len(r.Servers.WG)})
+		rows = append(rows, r)
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Name < rows[j].Name })
 	if *asJSON {
@@ -147,7 +202,7 @@ func regions(args []string) error {
 		return enc.Encode(rows)
 	}
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "ID\tNAME\tCOUNTRY\tWG SERVERS")
+	fmt.Fprintln(w, "ID\tNAME\tCOUNTRY\tSERVERS")
 	for _, r := range rows {
 		fmt.Fprintf(w, "%s\t%s\t%s\t%d\n", r.ID, r.Name, r.Country, r.Servers)
 	}

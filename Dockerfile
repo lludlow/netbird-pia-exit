@@ -15,12 +15,14 @@ FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e2
 # nftables applies the kill switch; iproute2 and wireguard-tools are for debugging.
 RUN apk add --no-cache nftables iproute2 wireguard-tools-wg ca-certificates
 COPY --from=build /out/pia-wg /usr/local/bin/pia-wg
+# Mullvad and IVPN save their device key here. Mount a volume to keep it.
+RUN install -d -m 0700 /var/lib/pia-wg
 EXPOSE 9586
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=3 CMD ["pia-wg", "healthcheck"]
 ENTRYPOINT ["pia-wg"]
 CMD ["run"]
 
 LABEL org.opencontainers.image.title="pia-wg" \
-      org.opencontainers.image.description="Private Internet Access WireGuard exit for NetBird, fail closed" \
+      org.opencontainers.image.description="WireGuard VPN exit for NetBird (PIA, Mullvad, IVPN, Proton VPN, AirVPN), fail closed" \
       org.opencontainers.image.source="https://github.com/lludlow/netbird-pia-exit" \
       org.opencontainers.image.licenses="MIT"

@@ -14,7 +14,7 @@ import (
 	"github.com/lludlow/netbird-pia-exit/internal/config"
 	"github.com/lludlow/netbird-pia-exit/internal/firewall"
 	"github.com/lludlow/netbird-pia-exit/internal/health"
-	"github.com/lludlow/netbird-pia-exit/internal/pia"
+	"github.com/lludlow/netbird-pia-exit/internal/provider/pia"
 	"github.com/lludlow/netbird-pia-exit/internal/tunnel"
 	"golang.zx2c4.com/wireguard/wgctrl/wgtypes"
 )
@@ -91,12 +91,12 @@ func newHarness(t *testing.T, maxSleeps int) (*harness, context.Context) {
 	h := &harness{api: &fakeAPI{addKeyErr: map[string]error{}}, tun: &fakeTunnel{}, now: time.Now(), cancel: cancel}
 	h.tun.handshake = func(int) time.Time { return h.now.Add(-time.Second) }
 	cfg := &config.Config{
-		Username: "u", Password: "p", Region: "uk_2",
+		Provider:  "pia",
 		Interface: "pia0", ForwardInterfaces: []string{"wt0"},
 		RouteTable: 20553, RulePriority: 2000, MTU: 1420,
-		CheckInterval: 15 * time.Second, HandshakeTimeout: 3 * time.Minute, TokenLifetime: 20 * time.Hour,
+		CheckInterval: 15 * time.Second, HandshakeTimeout: 3 * time.Minute,
 	}
-	h.sup = New(cfg, h.api, h.tun, health.NewState(3*time.Minute, time.Minute), slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h.sup = New(cfg, piaProvider(h.api), h.tun, health.NewState(3*time.Minute, time.Minute), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	h.sup.now = func() time.Time { return h.now }
 	h.sup.sleep = func(ctx context.Context, d time.Duration) error {
 		if ctx.Err() != nil {
@@ -116,6 +116,10 @@ func newHarness(t *testing.T, maxSleeps int) (*harness, context.Context) {
 	}
 	h.sup.sysctls = func(string) error { return nil }
 	return h, ctx
+}
+
+func piaProvider(api pia.API) *pia.Provider {
+	return pia.NewProvider(api, pia.Options{Username: "u", Password: "p", Region: "uk_2", TokenLifetime: 20 * time.Hour})
 }
 
 func TestConnectsToFastestServerAfterKillSwitch(t *testing.T) {
