@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/lludlow/netbird-pia-exit/internal/pia"
+	"github.com/lludlow/netbird-pia-exit/internal/provider/pia"
 )
 
 type transportFailureAPI struct {
@@ -33,7 +33,7 @@ func TestTransportFailureDoesNotExposeTokenInLogsOrReadiness(t *testing.T) {
 	c.Dial = func(context.Context, string, string) (net.Conn, error) {
 		return nil, errors.New("connection refused")
 	}
-	h.sup.api = &transportFailureAPI{client: c}
+	h.sup.prov = piaProvider(&transportFailureAPI{client: c})
 	var logs bytes.Buffer
 	h.sup.log = slog.New(slog.NewJSONHandler(&logs, nil))
 	if err := h.sup.Run(ctx); err != nil {

@@ -26,7 +26,7 @@ import (
 
 	"github.com/lludlow/netbird-pia-exit/internal/config"
 	"github.com/lludlow/netbird-pia-exit/internal/health"
-	"github.com/lludlow/netbird-pia-exit/internal/pia"
+	"github.com/lludlow/netbird-pia-exit/internal/provider/pia"
 	"github.com/lludlow/netbird-pia-exit/internal/supervisor"
 	"github.com/lludlow/netbird-pia-exit/internal/tunnel"
 )
@@ -87,7 +87,13 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	err = supervisor.New(cfg, api, tun, state, log).Run(ctx)
+	prov := pia.NewProvider(api, pia.Options{
+		Username:      cfg.Username,
+		Password:      cfg.Password,
+		Region:        cfg.Region,
+		TokenLifetime: cfg.TokenLifetime,
+	})
+	err = supervisor.New(cfg, prov, tun, state, log).Run(ctx)
 
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

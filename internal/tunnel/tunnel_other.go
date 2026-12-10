@@ -20,6 +20,7 @@ type Params struct {
 	MTU          int
 	PrivateKey   wgtypes.Key
 	PeerKey      wgtypes.Key
+	PresharedKey *wgtypes.Key // optional
 	Endpoint     *net.UDPAddr
 	Address      net.IP
 	Table        int

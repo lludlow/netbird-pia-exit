@@ -23,6 +23,8 @@ import (
 	"sort"
 	"strconv"
 	"time"
+
+	"github.com/lludlow/netbird-pia-exit/internal/provider"
 )
 
 // caPEM is PIA's root CA for the WireGuard key API (ca.rsa.4096.crt from
@@ -147,8 +149,9 @@ func (c *Client) ServerList(ctx context.Context) (*ServerList, error) {
 	return &l, nil
 }
 
-// ErrAuth means PIA rejected the username or password.
-var ErrAuth = errors.New("PIA rejected the username or password")
+// ErrAuth means PIA rejected the username or password. It matches
+// provider.ErrAuth.
+var ErrAuth = provider.AuthError("PIA rejected the username or password")
 
 // Token logs in and returns an API token. Tokens are valid for 24 hours.
 func (c *Client) Token(ctx context.Context, username, password string) (string, error) {

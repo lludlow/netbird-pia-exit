@@ -30,6 +30,7 @@ type Params struct {
 	MTU          int
 	PrivateKey   wgtypes.Key
 	PeerKey      wgtypes.Key
+	PresharedKey *wgtypes.Key // optional
 	Endpoint     *net.UDPAddr
 	Address      net.IP // tunnel address assigned by the server, used as /32
 	Table        int
@@ -109,6 +110,7 @@ func (m *Manager) Up(p Params) error {
 		ReplacePeers: true,
 		Peers: []wgtypes.PeerConfig{{
 			PublicKey:                   p.PeerKey,
+			PresharedKey:                p.PresharedKey,
 			Endpoint:                    p.Endpoint,
 			PersistentKeepaliveInterval: &keepalive,
 			ReplaceAllowedIPs:           true,
