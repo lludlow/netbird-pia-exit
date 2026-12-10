@@ -55,6 +55,8 @@ The example configures these items:
 
 The directory [`deploy/compose-multi`](../deploy/compose-multi/compose.yaml) has an example for four regions on one host. All instances use one set of PIA credentials.
 
+Each instance can use a different provider. For example, one instance can use PIA and one can use Mullvad. For the settings of each provider, refer to [Providers](providers.md) and the comments in [`deploy/compose/compose.yaml`](../deploy/compose/compose.yaml). A Mullvad or IVPN instance with an account number needs its own volume at `STATE_DIR`.
+
 1. Copy the example to a new directory:
 
    ```sh
@@ -96,7 +98,7 @@ The directory [`deploy/compose-multi`](../deploy/compose-multi/compose.yaml) has
 
 Each instance uses approximately 12 MB of memory for `pia-wg` and 45 MB for `netbird`. A small VPS can run many instances.
 
-> **Note:** Some VPS providers have a stateless firewall in front of the host. This firewall can stop the UDP replies from PIA. Refer to [Troubleshooting](troubleshooting.md#the-tunnel-does-not-start).
+> **Note:** Some VPS providers have a stateless firewall in front of the host. This firewall can stop the UDP replies from the VPN server. Refer to [Troubleshooting](troubleshooting.md#the-tunnel-does-not-start).
 
 ## Kubernetes
 
@@ -132,6 +134,8 @@ The directory [`deploy/kubernetes`](../deploy/kubernetes) has a namespace and on
    ```
 
 To add a region, copy the Deployment. In the copy, change the name, the labels, `PIA_REGION`, `NB_HOSTNAME`, and the name of the setup key Secret.
+
+For Mullvad or IVPN on Kubernetes, use a key from the configuration generator of the provider, not the account number. A pod has no persistent `STATE_DIR` by default. Refer to [Keys and devices](providers.md#keys-and-devices) and the comments in `deployment.yaml`.
 
 > **Caution:** Keep `replicas: 1`. Each Deployment is one NetBird peer. Two replicas make two peers for the same exit node.
 
