@@ -17,7 +17,10 @@ type fakeProvider struct {
 	connectErr map[string]error // by server ID, consumed once
 	connects   []string
 	locations  int
+	resets     int
 }
+
+func (f *fakeProvider) Reset() { f.resets++ }
 
 func (f *fakeProvider) Name() string { return "fake" }
 
@@ -98,5 +101,18 @@ func TestCachedLocationSurvivesListFailure(t *testing.T) {
 	loc, err := h.sup.location(ctx)
 	if err != nil || loc.ID != "se" || fp.locations != 2 {
 		t.Fatalf("loc = %v, err = %v, fetches = %d", loc, err, fp.locations)
+	}
+}
+
+func TestResetAfterEveryServerFailed(t *testing.T) {
+	h, ctx := newHarness(t, 12)
+	fp := &fakeProvider{}
+	h.sup.prov = fp
+	h.tun.handshake = func(int) time.Time { return time.Time{} }
+	if err := h.sup.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if len(fp.connects) < 3 || fp.resets != 1 {
+		t.Fatalf("connects = %v, resets = %d; want one reset when both servers had failed", fp.connects, fp.resets)
 	}
 }

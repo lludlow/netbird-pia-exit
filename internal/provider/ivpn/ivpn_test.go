@@ -210,3 +210,15 @@ func TestLocations(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestResetRechecksSession(t *testing.T) {
+	p, f := newTest(t, Options{Account: "i-AAAA-BBBB-CCCC", StateDir: t.TempDir()})
+	loc, _ := p.Location(context.Background())
+	if _, err := p.Connect(context.Background(), loc.Servers[0]); err != nil {
+		t.Fatal(err)
+	}
+	p.Reset()
+	if _, err := p.Connect(context.Background(), loc.Servers[0]); err != nil || f.statuses != 1 || f.news != 1 {
+		t.Fatalf("err %v statuses %d news %d", err, f.statuses, f.news)
+	}
+}

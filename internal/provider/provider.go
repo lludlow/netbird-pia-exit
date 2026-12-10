@@ -70,6 +70,14 @@ type Lister interface {
 	Locations(ctx context.Context) ([]LocationInfo, error)
 }
 
+// Resetter is implemented by providers that cache account state, such as a
+// registered device. The supervisor calls Reset after every server in the
+// location has failed, so the provider checks that state again: the device
+// may have been removed on the provider's website.
+type Resetter interface {
+	Reset()
+}
+
 // ErrAuth means the provider rejected the account credentials. Retrying
 // quickly will not help and may get the account locked, so the supervisor
 // backs off for a long time.

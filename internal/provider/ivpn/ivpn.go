@@ -148,6 +148,16 @@ func parseAddress(s string) (netip.Addr, error) {
 	return netip.Addr{}, fmt.Errorf("%q has no IPv4 address", s)
 }
 
+// Reset implements provider.Resetter. With an account, the next connect
+// checks again that the session still exists. A generated key never changes.
+func (p *Provider) Reset() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.opts.PrivateKey == "" {
+		p.verified = false
+	}
+}
+
 // Name implements provider.Provider.
 func (p *Provider) Name() string { return "ivpn" }
 

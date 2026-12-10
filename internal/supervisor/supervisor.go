@@ -156,6 +156,9 @@ func (s *Supervisor) connect(ctx context.Context) (provider.Server, error) {
 	}
 	if !hasCandidate {
 		clear(s.failed)
+		if r, ok := s.prov.(provider.Resetter); ok {
+			r.Reset()
+		}
 	}
 
 	var errs []error

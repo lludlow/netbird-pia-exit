@@ -277,3 +277,28 @@ func TestLocations(t *testing.T) {
 		t.Fatalf("locations = %+v", got)
 	}
 }
+
+func TestResetRechecksDevice(t *testing.T) {
+	p, f := newTest(t, Options{Account: "1234567890123456", StateDir: t.TempDir()})
+	loc, _ := p.Location(context.Background())
+	first, err := p.Connect(context.Background(), loc.Servers[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.devices = nil // removed on the website while running
+	p.Reset()
+	second, err := p.Connect(context.Background(), loc.Servers[0])
+	if err != nil || second.PrivateKey == first.PrivateKey || f.creates != 2 {
+		t.Fatalf("err %v creates %d", err, f.creates)
+	}
+}
+
+func TestResetKeepsStaticKey(t *testing.T) {
+	k, _ := wgtypes.GeneratePrivateKey()
+	p, f := newTest(t, Options{PrivateKey: k.String(), Address: "10.68.1.2"})
+	p.Reset()
+	loc, _ := p.Location(context.Background())
+	if _, err := p.Connect(context.Background(), loc.Servers[0]); err != nil || f.logins != 0 {
+		t.Fatalf("err %v logins %d", err, f.logins)
+	}
+}
