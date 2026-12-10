@@ -52,7 +52,7 @@ type Supervisor struct {
 	tokenAt     time.Time
 	list        *pia.ServerList
 	listAt      time.Time
-	lastFailed  string
+	failed      map[pia.Server]bool
 	firstWait   time.Duration
 	listMaxAge  time.Duration
 	maxBackoff  time.Duration
@@ -72,6 +72,7 @@ func New(cfg *config.Config, api API, tun Tunnel, state *health.State, log *slog
 		now:         time.Now,
 		sleep:       sleepCtx,
 		genKey:      tunnel.GenerateKey,
+		failed:      make(map[pia.Server]bool),
 		firstWait:   45 * time.Second,
 		listMaxAge:  time.Hour,
 		maxBackoff:  2 * time.Minute,
@@ -128,7 +129,7 @@ func (s *Supervisor) Run(ctx context.Context) error {
 		if ctx.Err() != nil {
 			return nil
 		}
-		s.lastFailed = server.CN
+		s.failed[server] = true
 		s.log.Warn("tunnel unhealthy, rebuilding", "server", server.CN, "reason", reason)
 		if err := s.tun.Down(s.cfg.Interface); err != nil {
 			s.log.Warn("remove old peer", "err", err)
@@ -161,23 +162,30 @@ func (s *Supervisor) connect(ctx context.Context) (pia.Server, error) {
 	}
 
 	servers := s.api.Rank(ctx, region.Servers.WG, 3*time.Second)
-	// Try the server that just failed last.
-	if s.lastFailed != "" && len(servers) > 1 {
-		for i, srv := range servers {
-			if srv.CN == s.lastFailed {
-				servers = append(append(append([]pia.Server{}, servers[:i]...), servers[i+1:]...), srv)
-				break
-			}
+	// Give every endpoint a turn before retrying failed servers. Remember
+	// failures across reconnects, since accepting a key is not a handshake.
+	hasCandidate := false
+	for _, srv := range servers {
+		if !s.failed[srv] {
+			hasCandidate = true
+			break
 		}
+	}
+	if !hasCandidate {
+		clear(s.failed)
 	}
 
 	var errs []error
 	for _, srv := range servers {
+		if s.failed[srv] {
+			continue
+		}
 		if err := s.tryServer(ctx, region, srv, token); err != nil {
 			if errors.Is(err, errBadToken) {
 				s.token = ""
 				return pia.Server{}, err
 			}
+			s.failed[srv] = true
 			errs = append(errs, err)
 			s.log.Warn("server failed", "server", srv.CN, "ip", srv.IP, "err", err)
 			continue
@@ -240,6 +248,7 @@ func (s *Supervisor) region(ctx context.Context) (*pia.Region, error) {
 		switch {
 		case err == nil:
 			s.list, s.listAt = l, s.now()
+			clear(s.failed)
 		case s.list != nil:
 			s.log.Warn("server list refresh failed, using cached copy", "err", err)
 		default:
@@ -286,5 +295,6 @@ func (s *Supervisor) monitor(ctx context.Context, server pia.Server) string {
 		if age := s.now().Sub(st.LastHandshake); age > s.cfg.HandshakeTimeout {
 			return fmt.Sprintf("last handshake %s ago", age.Round(time.Second))
 		}
+		clear(s.failed)
 	}
 }

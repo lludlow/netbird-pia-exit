@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -24,11 +25,15 @@ type fakeAPI struct {
 	tokenErr  error
 	addKeyErr map[string]error // by server CN, consumed once
 	addKeys   []string
+	servers   []pia.Server
 }
 
 func (f *fakeAPI) ServerList(context.Context) (*pia.ServerList, error) {
 	r := pia.Region{ID: "uk_2", Name: "UK Streaming Optimized"}
 	r.Servers.WG = []pia.Server{{IP: "203.0.113.1", CN: "fast"}, {IP: "203.0.113.2", CN: "slow"}}
+	if f.servers != nil {
+		r.Servers.WG = f.servers
+	}
 	return &pia.ServerList{Regions: []pia.Region{r}}, nil
 }
 
@@ -210,5 +215,95 @@ func TestNoHandshakeTriggersRebuild(t *testing.T) {
 	}
 	if len(h.tun.ups) < 2 {
 		t.Errorf("ups = %d, want a rebuild after the first-handshake grace period", len(h.tun.ups))
+	}
+}
+
+func TestRecoveryTriesEveryServer(t *testing.T) {
+	h, ctx := newHarness(t, 20)
+	h.api.servers = []pia.Server{
+		{IP: "203.0.113.1", CN: "fast"},
+		{IP: "203.0.113.2", CN: "slow"},
+		{IP: "203.0.113.3", CN: "working"},
+	}
+	h.tun.handshake = func(int) time.Time {
+		if len(h.tun.ups) > 0 && h.tun.ups[len(h.tun.ups)-1].Endpoint.IP.String() == "203.0.113.3" {
+			return h.now.Add(-time.Second)
+		}
+		return time.Time{}
+	}
+	if err := h.sup.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"fast", "slow", "working"}; !slices.Equal(h.api.addKeys, want) {
+		t.Fatalf("servers tried = %v, want %v", h.api.addKeys, want)
+	}
+	if ok, why := h.sup.state.Ready(); !ok {
+		t.Fatalf("not ready after reaching working server: %s", why)
+	}
+}
+
+func TestRecoveryRetriesAfterAllServersFail(t *testing.T) {
+	h, ctx := newHarness(t, 17)
+	h.api.servers = []pia.Server{
+		{IP: "203.0.113.1", CN: "fast"},
+		{IP: "203.0.113.2", CN: "slow"},
+		{IP: "203.0.113.3", CN: "third"},
+	}
+	h.tun.handshake = func(int) time.Time { return time.Time{} }
+	if err := h.sup.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"fast", "slow", "third", "fast", "slow"}; !slices.Equal(h.api.addKeys, want) {
+		t.Fatalf("servers tried = %v, want %v", h.api.addKeys, want)
+	}
+}
+
+func TestHealthyHandshakeResetsServerFailures(t *testing.T) {
+	h, ctx := newHarness(t, 20)
+	h.api.servers = []pia.Server{
+		{IP: "203.0.113.1", CN: "fast"},
+		{IP: "203.0.113.2", CN: "slow"},
+		{IP: "203.0.113.3", CN: "third"},
+	}
+	observedHealthy := false
+	h.tun.handshake = func(int) time.Time {
+		switch len(h.tun.ups) {
+		case 1, 2:
+			return time.Time{}
+		case 3:
+			if observedHealthy {
+				return h.now.Add(-10 * time.Minute)
+			}
+			observedHealthy = true
+		}
+		return h.now.Add(-time.Second)
+	}
+	if err := h.sup.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"fast", "slow", "third", "fast"}; !slices.Equal(h.api.addKeys, want) {
+		t.Fatalf("servers tried = %v, want %v", h.api.addKeys, want)
+	}
+}
+
+func TestRecoveryCountsKeyRegistrationFailures(t *testing.T) {
+	h, ctx := newHarness(t, 12)
+	h.api.servers = []pia.Server{
+		{IP: "203.0.113.1", CN: "fast"},
+		{IP: "203.0.113.2", CN: "slow"},
+		{IP: "203.0.113.3", CN: "third"},
+	}
+	h.api.addKeyErr["fast"] = errors.New("connection refused")
+	h.tun.handshake = func(int) time.Time {
+		if len(h.tun.ups) > 0 && h.tun.ups[len(h.tun.ups)-1].Endpoint.IP.String() == "203.0.113.1" {
+			return h.now.Add(-time.Second)
+		}
+		return time.Time{}
+	}
+	if err := h.sup.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"fast", "slow", "third", "fast"}; !slices.Equal(h.api.addKeys, want) {
+		t.Fatalf("servers tried = %v, want %v", h.api.addKeys, want)
 	}
 }

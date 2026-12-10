@@ -26,7 +26,9 @@ If PIA does not accept the username or password, `pia-wg` waits 10 minutes befor
 3. It measures the TCP connection time to port 1337 on each server.
 4. It uses the server with the shortest time.
 
-If a server fails, `pia-wg` moves that server to the end of the list. The next attempt uses a different server.
+If a server fails, `pia-wg` tries the other servers before it retries that server. This includes servers that accept keys but fail to establish a handshake.
+
+After all servers fail, `pia-wg` starts a new attempt with the fastest server. A healthy handshake or a new server list clears the failure history.
 
 ## Key registration
 
