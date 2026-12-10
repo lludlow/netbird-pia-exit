@@ -1,10 +1,12 @@
-# One PIA exit node for NetBird. Use one copy of this directory for each region.
+# One VPN exit node for NetBird. Use one copy of this directory for each location.
 #
-#   1. Put your PIA username in ./secrets/pia_username.
-#   2. Put your PIA password in ./secrets/pia_password.
+#   1. Select a provider below. The example uses PIA. For another provider,
+#      replace the PIA environment and secrets with that provider's block.
+#   2. Put the provider credentials in ./secrets (for PIA: pia_username and
+#      pia_password).
 #   3. Put the NetBird setup key in ./secrets/nb_setup_key.
 #      To make the key, use scripts/netbird-exit.sh.
-#   4. Set PIA_REGION, NB_MANAGEMENT_URL, and NB_HOSTNAME below.
+#   4. Set the location, NB_MANAGEMENT_URL, and NB_HOSTNAME below.
 #   5. Run: docker compose up -d
 #
 # The host kernel must have WireGuard (Linux 5.6 or later).
@@ -20,10 +22,35 @@ services:
       net.ipv4.conf.all.rp_filter: "2"
       net.ipv4.conf.default.rp_filter: "2"
     environment:
-      PIA_REGION: us-newjersey # to show all regions: pia-wg regions
+      VPN_PROVIDER: pia
+      PIA_REGION: us-newjersey # to show all locations: pia-wg locations
       PIA_USERNAME_FILE: /run/secrets/pia_username
       PIA_PASSWORD_FILE: /run/secrets/pia_password
     secrets: [pia_username, pia_password]
+
+    # Mullvad: the first start registers a device on the account and saves
+    # its key in the state volume. Keep the volume, or every restart uses
+    # one more of the account's devices.
+    #   environment:
+    #     VPN_PROVIDER: mullvad
+    #     MULLVAD_LOCATION: se-got # country (se), city (se-got) or relay
+    #     MULLVAD_ACCOUNT_FILE: /run/secrets/mullvad_account
+    #   secrets: [mullvad_account]
+    #   volumes: [state:/var/lib/pia-wg]
+    #
+    # IVPN: the same, with a session in place of a device.
+    #   environment:
+    #     VPN_PROVIDER: ivpn
+    #     IVPN_LOCATION: ch # country (ch), gateway (us-ny) or server (ch1)
+    #     IVPN_ACCOUNT_FILE: /run/secrets/ivpn_account
+    #   secrets: [ivpn_account]
+    #   volumes: [state:/var/lib/pia-wg]
+    #
+    # Proton VPN, AirVPN, or any WireGuard server: put one or more .conf
+    # files in ./wireguard. Each file is one server to fail over between.
+    #   environment:
+    #     VPN_PROVIDER: proton # or airvpn, or wireguard
+    #   volumes: [./wireguard:/config/wireguard:ro]
 
   netbird:
     image: netbirdio/netbird:0.85.0
@@ -53,3 +80,4 @@ secrets:
 
 volumes:
   netbird:
+  state: # Mullvad and IVPN only
