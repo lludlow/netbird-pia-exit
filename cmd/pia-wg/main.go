@@ -26,7 +26,9 @@ import (
 
 	"github.com/lludlow/netbird-pia-exit/internal/config"
 	"github.com/lludlow/netbird-pia-exit/internal/health"
+	"github.com/lludlow/netbird-pia-exit/internal/provider"
 	"github.com/lludlow/netbird-pia-exit/internal/provider/pia"
+	"github.com/lludlow/netbird-pia-exit/internal/provider/wgconf"
 	"github.com/lludlow/netbird-pia-exit/internal/supervisor"
 	"github.com/lludlow/netbird-pia-exit/internal/tunnel"
 )
@@ -65,9 +67,9 @@ func run() error {
 		return err
 	}
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level(cfg.LogLevel)}))
-	log.Info("starting", "version", version, "region", cfg.Region, "interface", cfg.Interface, "forward", cfg.ForwardInterfaces)
+	log.Info("starting", "version", version, "provider", cfg.Provider, "interface", cfg.Interface, "forward", cfg.ForwardInterfaces)
 
-	api, err := pia.NewClient(cfg.ServerListURL, cfg.TokenURL)
+	prov, err := newProvider(cfg)
 	if err != nil {
 		return err
 	}
@@ -87,12 +89,6 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	prov := pia.NewProvider(api, pia.Options{
-		Username:      cfg.Username,
-		Password:      cfg.Password,
-		Region:        cfg.Region,
-		TokenLifetime: cfg.TokenLifetime,
-	})
 	err = supervisor.New(cfg, prov, tun, state, log).Run(ctx)
 
 	shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -105,6 +101,25 @@ func run() error {
 	}
 	log.Info("stopped")
 	return err
+}
+
+func newProvider(cfg *config.Config) (provider.Provider, error) {
+	switch cfg.Provider {
+	case "pia":
+		api, err := pia.NewClient(cfg.PIA.ServerListURL, cfg.PIA.TokenURL)
+		if err != nil {
+			return nil, err
+		}
+		return pia.NewProvider(api, pia.Options{
+			Username:      cfg.PIA.Username,
+			Password:      cfg.PIA.Password,
+			Region:        cfg.PIA.Region,
+			TokenLifetime: cfg.PIA.TokenLifetime,
+		}), nil
+	case "wireguard", "proton", "airvpn":
+		return wgconf.New(cfg.Provider, cfg.WireGuard.Configs), nil
+	}
+	return nil, fmt.Errorf("unsupported provider %q", cfg.Provider)
 }
 
 func regions(args []string) error {

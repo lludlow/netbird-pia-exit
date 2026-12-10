@@ -47,8 +47,8 @@ func TestSecretFromFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Password != "from-file" {
-		t.Errorf("password = %q", c.Password)
+	if c.PIA.Password != "from-file" {
+		t.Errorf("password = %q", c.PIA.Password)
 	}
 }
 
@@ -76,6 +76,25 @@ func TestTunnelCannotBeForwardInterface(t *testing.T) {
 		"FORWARD_INTERFACES": "pia0",
 	}), noFiles)
 	if err == nil || !strings.Contains(err.Error(), "tunnel interface") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestOtherProvidersDoNotNeedPIASettings(t *testing.T) {
+	for _, p := range []string{"wireguard", "proton", "AirVPN"} {
+		c, err := load(env(map[string]string{"VPN_PROVIDER": p}), noFiles)
+		if err != nil {
+			t.Fatalf("%s: %v", p, err)
+		}
+		if c.Interface != "vpn0" || c.WireGuard.Configs != "/config/wireguard" {
+			t.Errorf("%s: unexpected defaults: %+v", p, c)
+		}
+	}
+}
+
+func TestUnknownProvider(t *testing.T) {
+	_, err := load(env(map[string]string{"VPN_PROVIDER": "nordish"}), noFiles)
+	if err == nil || !strings.Contains(err.Error(), "VPN_PROVIDER") {
 		t.Fatalf("err = %v", err)
 	}
 }

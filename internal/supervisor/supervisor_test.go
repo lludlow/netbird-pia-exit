@@ -91,10 +91,10 @@ func newHarness(t *testing.T, maxSleeps int) (*harness, context.Context) {
 	h := &harness{api: &fakeAPI{addKeyErr: map[string]error{}}, tun: &fakeTunnel{}, now: time.Now(), cancel: cancel}
 	h.tun.handshake = func(int) time.Time { return h.now.Add(-time.Second) }
 	cfg := &config.Config{
-		Username: "u", Password: "p", Region: "uk_2",
+		Provider:  "pia",
 		Interface: "pia0", ForwardInterfaces: []string{"wt0"},
 		RouteTable: 20553, RulePriority: 2000, MTU: 1420,
-		CheckInterval: 15 * time.Second, HandshakeTimeout: 3 * time.Minute, TokenLifetime: 20 * time.Hour,
+		CheckInterval: 15 * time.Second, HandshakeTimeout: 3 * time.Minute,
 	}
 	h.sup = New(cfg, piaProvider(h.api), h.tun, health.NewState(3*time.Minute, time.Minute), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	h.sup.now = func() time.Time { return h.now }
