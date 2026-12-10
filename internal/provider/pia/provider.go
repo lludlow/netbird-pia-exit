@@ -138,3 +138,19 @@ func (p *Provider) tokenFor(ctx context.Context) (string, error) {
 	p.token, p.tokenAt = t, p.now()
 	return t, nil
 }
+
+// Locations implements provider.Lister.
+func (p *Provider) Locations(ctx context.Context) ([]provider.LocationInfo, error) {
+	l, err := p.api.ServerList(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []provider.LocationInfo
+	for _, r := range l.Regions {
+		if r.Offline || len(r.Servers.WG) == 0 {
+			continue
+		}
+		out = append(out, provider.LocationInfo{ID: r.ID, Name: r.Name, Country: r.Country, Servers: len(r.Servers.WG)})
+	}
+	return out, nil
+}

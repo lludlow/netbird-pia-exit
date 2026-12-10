@@ -56,6 +56,20 @@ type Provider interface {
 	Connect(ctx context.Context, server Server) (*Peer, error)
 }
 
+// LocationInfo describes one location a user can configure.
+type LocationInfo struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Country string `json:"country"`
+	Servers int    `json:"servers"`
+}
+
+// Lister is implemented by providers that can list their locations without
+// credentials, for the `locations` command.
+type Lister interface {
+	Locations(ctx context.Context) ([]LocationInfo, error)
+}
+
 // ErrAuth means the provider rejected the account credentials. Retrying
 // quickly will not help and may get the account locked, so the supervisor
 // backs off for a long time.
