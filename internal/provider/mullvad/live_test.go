@@ -27,7 +27,9 @@ func TestLive(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Logf("%s: %d relays", loc.Name, len(loc.Servers))
-	if _, err := p.Connect(ctx, loc.Servers[0]); !errors.Is(err, provider.ErrAuth) {
+	_, err = p.Connect(ctx, loc.Servers[0])
+	t.Logf("made-up account: %v", err)
+	if !errors.Is(err, provider.ErrAuth) {
 		t.Fatalf("made-up account: err = %v, want an auth error", err)
 	}
 }

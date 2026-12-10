@@ -24,8 +24,6 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -287,19 +285,11 @@ func (p *Provider) credentials(ctx context.Context) (wgtypes.Key, netip.Addr, er
 	return k, a, nil
 }
 
-func (p *Provider) statePath() string { return filepath.Join(p.opts.StateDir, stateFile) }
-
 func (p *Provider) load() (*device, error) {
-	b, err := os.ReadFile(p.statePath())
-	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, fmt.Errorf("read saved device: %w", err)
-	}
 	var d device
-	if err := json.Unmarshal(b, &d); err != nil {
-		return nil, fmt.Errorf("read saved device %s: %w", p.statePath(), err)
+	ok, err := provider.LoadState(p.opts.StateDir, stateFile, &d)
+	if !ok || err != nil {
+		return nil, err
 	}
 	return &d, nil
 }
@@ -337,21 +327,7 @@ func (p *Provider) register(ctx context.Context, token string) (*device, error) 
 }
 
 func (p *Provider) save(d *device) error {
-	if p.opts.StateDir == "" {
-		return errors.New("no state directory configured")
-	}
-	if err := os.MkdirAll(p.opts.StateDir, 0o700); err != nil {
-		return err
-	}
-	b, err := json.Marshal(d)
-	if err != nil {
-		return err
-	}
-	tmp := p.statePath() + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return err
-	}
-	return os.Rename(tmp, p.statePath())
+	return provider.SaveState(p.opts.StateDir, stateFile, d)
 }
 
 // findDevice returns saved, updated from the account's device list, or nil
