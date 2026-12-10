@@ -16,6 +16,7 @@ func TestReadiness(t *testing.T) {
 	if ok, _ := s.Ready(); ok {
 		t.Fatal("ready before connecting")
 	}
+	s.SetProvider("pia")
 	s.Connected("uk_2", "UK Streaming Optimized", "Server-1")
 	if ok, why := s.Ready(); ok || !strings.Contains(why, "first handshake") {
 		t.Fatalf("ready = %v, %q", ok, why)
@@ -36,6 +37,7 @@ func TestReadiness(t *testing.T) {
 
 func TestEndpoints(t *testing.T) {
 	s := NewState(time.Minute, time.Minute)
+	s.SetProvider("pia")
 	s.Connected("uk_2", "UK Streaming Optimized", "Server-1")
 	s.Observe(time.Now(), 1, 2)
 	h := s.Handler()
@@ -49,7 +51,7 @@ func TestEndpoints(t *testing.T) {
 	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/metrics", nil))
-	for _, want := range []string{"pia_wg_up 1", `region="uk_2"`, "pia_wg_reconnects_total 0"} {
+	for _, want := range []string{"pia_wg_up 1", `provider="pia"`, `region="uk_2"`, "pia_wg_reconnects_total 0"} {
 		if !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("metrics missing %q:\n%s", want, rec.Body.String())
 		}

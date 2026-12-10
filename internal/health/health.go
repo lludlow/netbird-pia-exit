@@ -25,6 +25,7 @@ type State struct {
 	rxBytes       int64
 	txBytes       int64
 	reconnects    int64
+	provider      string
 	region        string
 	regionName    string
 	server        string
@@ -35,6 +36,13 @@ type State struct {
 // newer than staleAfter, and live while the loop ticked within loopDeadline.
 func NewState(staleAfter, loopDeadline time.Duration) *State {
 	return &State{now: time.Now, staleAfter: staleAfter, loopDeadline: loopDeadline, lastLoop: time.Now()}
+}
+
+// SetProvider records the VPN provider name for the info metric.
+func (s *State) SetProvider(name string) {
+	s.mu.Lock()
+	s.provider = name
+	s.mu.Unlock()
 }
 
 // Tick records that the supervisor loop is alive.
@@ -140,7 +148,7 @@ func (s *State) metrics() string {
 	counter("pia_wg_receive_bytes_total", "Bytes received through the tunnel since it was last configured.", float64(s.rxBytes))
 	counter("pia_wg_transmit_bytes_total", "Bytes sent through the tunnel since it was last configured.", float64(s.txBytes))
 	counter("pia_wg_reconnects_total", "Times the tunnel was rebuilt after going down.", float64(s.reconnects))
-	fmt.Fprintf(&b, "# HELP pia_wg_info Current region and server.\n# TYPE pia_wg_info gauge\npia_wg_info{region=%q,region_name=%q,server=%q} 1\n", s.region, s.regionName, s.server)
+	fmt.Fprintf(&b, "# HELP pia_wg_info Current provider, location and server.\n# TYPE pia_wg_info gauge\npia_wg_info{provider=%q,region=%q,region_name=%q,server=%q} 1\n", s.provider, s.region, s.regionName, s.server)
 	return b.String()
 }
 

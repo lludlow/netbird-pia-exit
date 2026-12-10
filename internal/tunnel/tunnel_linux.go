@@ -5,7 +5,7 @@
 //
 // Only packets that arrive on a forward interface (NetBird's wt0) use the
 // tunnel. The host's own traffic, including the WireGuard handshake with the
-// PIA server and NetBird's connections to its peers, keeps using the main
+// VPN server and NetBird's connections to its peers, keeps using the main
 // routing table.
 package tunnel
 
@@ -121,7 +121,7 @@ func (m *Manager) Up(p Params) error {
 		return fmt.Errorf("configure %s: %w", p.Interface, err)
 	}
 
-	// Exactly one address: the one PIA assigned for this key.
+	// Exactly one address: the one the provider assigned for this key.
 	want := &netlink.Addr{IPNet: &net.IPNet{IP: p.Address.To4(), Mask: net.CIDRMask(32, 32)}}
 	addrs, err := netlink.AddrList(link, netlink.FAMILY_V4)
 	if err != nil {

@@ -4,7 +4,7 @@
 //   - traffic arriving on a forward interface (NetBird's wt0) may only leave
 //     through the VPN interface, so nothing ever leaks out the host's own
 //     uplink, even while the tunnel is down or being rebuilt;
-//   - IPv6 from forward interfaces is dropped (PIA WireGuard is IPv4 only);
+//   - IPv6 from forward interfaces is dropped (the tunnel is IPv4 only);
 //   - forwarded traffic is masqueraded behind the tunnel address;
 //   - TCP MSS is clamped to the tunnel path MTU;
 //   - nothing from the VPN side may open connections into this host or the
@@ -28,7 +28,7 @@ const TableName = "pia_wg"
 
 // Spec describes the rules to install.
 type Spec struct {
-	Tunnel   string   // VPN interface, e.g. pia0
+	Tunnel   string   // VPN interface, e.g. pia0 or vpn0
 	Forward  []string // interfaces whose traffic must exit through the VPN
 	AllowLAN bool     // also let forwarded traffic reach non-VPN interfaces
 }
@@ -43,7 +43,7 @@ table inet {{.Table}} {
 
 	chain forward {
 		type filter hook forward priority filter - 10; policy accept;
-		# PIA WireGuard is IPv4 only: never route forwarded IPv6 anywhere.
+		# The tunnel is IPv4 only: never route forwarded IPv6 anywhere.
 		meta nfproto ipv6 iifname @forward_ifs drop
 		meta nfproto ipv6 oifname @forward_ifs drop
 		# Nothing on the VPN side may open connections inward.

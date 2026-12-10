@@ -48,6 +48,7 @@ type Supervisor struct {
 
 // New returns a supervisor wired to real dependencies.
 func New(cfg *config.Config, prov provider.Provider, tun Tunnel, state *health.State, log *slog.Logger) *Supervisor {
+	state.SetProvider(prov.Name())
 	return &Supervisor{
 		cfg:         cfg,
 		prov:        prov,
