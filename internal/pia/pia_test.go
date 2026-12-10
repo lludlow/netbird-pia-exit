@@ -160,6 +160,36 @@ func TestAddKey(t *testing.T) {
 	}
 }
 
+func TestAddKeyTransportErrorsDoNotExposeToken(t *testing.T) {
+	const token = "private-token+/="
+	for _, cause := range []error{errors.New("connection refused"), context.DeadlineExceeded, context.Canceled} {
+		t.Run(cause.Error(), func(t *testing.T) {
+			c, _ := NewClient("", "")
+			c.Dial = func(context.Context, string, string) (net.Conn, error) {
+				return nil, cause
+			}
+			_, err := c.AddKey(context.Background(), Server{IP: "203.0.113.10", CN: "Server-1234-0a"}, token, "public-key")
+			if !errors.Is(err, cause) {
+				t.Fatalf("err = %v, want underlying cause %v", err, cause)
+			}
+			if strings.Contains(err.Error(), token) || strings.Contains(err.Error(), "pt=") {
+				t.Fatalf("request credentials exposed in error: %v", err)
+			}
+		})
+	}
+}
+
+func TestAddKeyInvalidRequestDoesNotExposeToken(t *testing.T) {
+	c, _ := NewClient("", "")
+	_, err := c.AddKey(context.Background(), Server{IP: "203.0.113.10", CN: "bad\nhost"}, "private-token", "public-key")
+	if err == nil {
+		t.Fatal("expected an invalid request error")
+	}
+	if strings.Contains(err.Error(), "private-token") || strings.Contains(err.Error(), "pt=") {
+		t.Fatalf("request credentials exposed in error: %v", err)
+	}
+}
+
 func TestAddKeyRejectsWrongCN(t *testing.T) {
 	roots, cert := testPKI(t, "Server-9999-0a")
 	srv := addKeyServer(t, cert)

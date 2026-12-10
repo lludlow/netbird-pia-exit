@@ -212,11 +212,11 @@ func (c *Client) AddKey(ctx context.Context, server Server, token, publicKey str
 	u := url.URL{Scheme: "https", Host: net.JoinHostPort(server.CN, strconv.Itoa(WireGuardPort)), Path: "/addKey", RawQuery: q.Encode()}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("addKey %s (%s): %w", server.CN, server.IP, withoutRequestURL(err))
 	}
 	res, err := (&http.Client{Transport: tr, Timeout: 20 * time.Second}).Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("addKey %s (%s): %w", server.CN, server.IP, err)
+		return nil, fmt.Errorf("addKey %s (%s): %w", server.CN, server.IP, withoutRequestURL(err))
 	}
 	defer res.Body.Close()
 	var out AddKeyResponse
@@ -237,6 +237,18 @@ func (c *Client) AddKey(ctx context.Context, server Server, token, publicKey str
 		out.ServerIP = server.IP
 	}
 	return &out, nil
+}
+
+// withoutRequestURL preserves the failure cause without exposing the token
+// in the request URL through logs or health responses.
+func withoutRequestURL(err error) error {
+	for {
+		var requestErr *url.Error
+		if !errors.As(err, &requestErr) {
+			return err
+		}
+		err = requestErr.Err
+	}
 }
 
 func verifyCN(roots *x509.CertPool, cn string) func(tls.ConnectionState) error {
