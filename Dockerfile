@@ -11,7 +11,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
     go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/pia-wg ./cmd/pia-wg
 
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 # nftables applies the kill switch; iproute2 and wireguard-tools are for debugging.
 RUN apk add --no-cache nftables iproute2 wireguard-tools-wg ca-certificates
 COPY --from=build /out/pia-wg /usr/local/bin/pia-wg
